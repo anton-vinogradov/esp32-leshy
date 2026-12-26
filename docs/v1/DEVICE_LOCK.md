@@ -18,9 +18,10 @@ non-destructive reset preview, erase-before-credential destructive recovery and
 explicit fixture cleanup. Exact physical `1.0.0-dev.283` adds authenticated encrypted
 product storage: a PIN-wrapped random data key, chunked `LENC` AES-256-GCM files,
 path/header/chunk binding, ciphertext separation, exact-size validation and
-authenticated read-only cold reopen. This closes the CAP-052 implementation boundary;
-power-cut, signed-update/recovery interaction and privacy review remain release
-hardening rather than missing product functionality. Exact physical
+authenticated read-only cold reopen. These checks cover storage and PIN handling.
+The [remaining checks](STATUS.md#work-plan) include screen privacy and the
+lock overlay during an ongoing Capture, with Stop available. Power loss and
+update recovery still require release tests. Exact physical
 `1.0.0-dev.331` adds and accepts an owner-visible, separately confirmed
 **Disable PIN** transition. It preserves the exact protected-data key and existing
 ciphertext, exposes the resulting state, survives cold restore and permits later

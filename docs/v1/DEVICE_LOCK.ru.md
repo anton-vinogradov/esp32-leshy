@@ -18,9 +18,10 @@ protected-deny/safe-allow, непрозрачный отказ реальног�
 credential и explicit cleanup fixture. Exact physical `1.0.0-dev.283` добавляет
 authenticated encrypted product storage: PIN-wrapped random data key, chunked files
 `LENC` AES-256-GCM, binding path/header/chunk, ciphertext separation, exact-size
-validation и authenticated read-only cold reopen. Implementation boundary CAP-052
-закрыт; power-cut, взаимодействие signed update/recovery и privacy review остаются
-release hardening, а не отсутствующей product functionality. Exact physical
+validation и authenticated read-only cold reopen. Эти проверки охватывают хранение и PIN.
+[Осталось проверить](STATUS.ru.md#план-работ) защиту снимков и блокировку экрана
+при продолжающейся записи с доступной остановкой. Перед выпуском нужны испытания
+при потере питания и восстановлении после обновления. Exact physical
 `1.0.0-dev.331` добавляет и принимает видимый owner и отдельно подтверждаемый
 переход **Отключить PIN**. Он сохраняет exact data key и существующий ciphertext,
 явно показывает новое состояние, переживает cold restore и позволяет позднее

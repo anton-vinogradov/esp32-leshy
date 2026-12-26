@@ -7,10 +7,18 @@ lives in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md).
 
 ## Top-level goals
 
+Screenshot privacy in dev.392 (`E-BUILD-257 / E-AUTO-236 / RB-M270`) covers
+`CAP-043/046/052`. USB and SD share a row reader. Native tests verify black rows,
+no display reads inside the mask, intact neighbors and restoration. The Wi-Fi
+checker requires both active captures to be masked and the idle prompt to return.
+The host suite passed in tracked mode. The console timeout verifier now requires
+the recorded retry reason, ROM entry and an idle receiver. It leaves the reset
+count unknown when logs are empty. [Hardware checks](STATUS.md#work-plan) remain open.
+
 Phone-test preparation: `E-BUILD-256 / E-AUTO-235 / E-HIL-252 (blocked) / E-UX-102 / RB-M269`
 bind PR-004/009/011 and NFR-002/010 to ordinary dev.391 (`18b4798`).
-Local-only temporary password, retained rendering and AP-first/client-frame
-provenance pass host/build checks. Full tracked host suite also closes the stale
+The original tests checked text replies and missed the password in USB pixels.
+The full tracked host suite closed the stale
 catalog-token CI failure. [Deployment evidence](../../tests/hil/evidence/wifi-product-network-dev391-console-blocker.json)
 records one verified app write, silent original-DIV console after one reset,
 and an unchanged idle receiver. No new physical, feature or cadence credit.

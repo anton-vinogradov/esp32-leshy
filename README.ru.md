@@ -16,26 +16,29 @@ ESP32-Leshy 1.x — переработанная с нуля прошивка д
 >
 > Закрыто этапов: 5 из 9.
 >
-> Пользовательские функции: **24/62 готовы** · 17 в работе · 6 заблокированы · 15 запланированы.
+> Пользовательские функции: **23/62 готовы** · 17 в работе · 7 заблокированы · 15 запланированы.
+>
+> Wi-Fi: **16/21 готово** · осталось 5.
 
-Этот срез главной страницы генерируется из документации-точки-истины 1.x; CI отклоняет рассинхрон. Checklist полный для принятого baseline из 62 capabilities, знаменатель зафиксирован. Повторный аудит конкурентов и product decision от 1 сентября завершены: все ценные принятые outcomes входят в знаменатель, а отложенные integrations и три жёсткие продуктовые границы явно перечислены в [пофункциональном аудите](docs/v1/COMPETITIVE_ANALYSIS.ru.md#пофункциональный-аудит-паритета).
+[План и критерии готовности](docs/v1/STATUS.ru.md#план-работ) · [Задачи Wi-Fi](docs/v1/STATUS.ru.md#очередь-завершения-wi-fi) · [Сравнение функций](docs/v1/COMPETITIVE_ANALYSIS.ru.md#пофункциональный-аудит-паритета)
 
-- **Текущая фаза:** `S6.5 — functional-first пользовательские срезы`; сейчас Wi-Fi UX и проверки на собственных устройствах. ИК и другие радио отложены, а не завершены.
-- **Режим поставки:** `functional-first`: пользовательские вертикальные срезы идут перед дополнительной невидимой инфраструктурой; для каждого среза запускается затронутый delta-HIL, а широкая matrix — на границе блока/этапа, RC, cross-cutting change или cadence.
-- **Проверенный checkpoint:** Dev.390: 13 снимков TFT; окно без имени 20,001 с, имя из кадра AP без подмены отсчётов сигнала, touch Stop через 1,056 с, свежие отсчёты 3→4 и 4→5 после возврата скана. Таймер: 26 динамических / ноль статических пикселей. Таймер AP: 60,314 с. Оба Home/none/lease 0, safety armed, без потерь scan-очереди и операций SD. Перед cleanup отдельная история на 64 записи удержала 64/747 наблюдений (683 capacity drops); это не запись без потерь, полная matrix или оптическая приёмка.
-- **Следующий gate:** Прогресс **24/62**, Wi-Fi **17/21 готово, 4/21 осталось**. Переподключить питание оригинала, без перепрошивки проверить точный runtime dev.391, затем один раз установить тот же обычный образ на приёмник. Выполнить дельту пароля/приёмника, затем проверить клиентскую ветку своим телефоном. Ответ AP на probe может прийти раньше association: первый источник сохраняется, клиентский кадр отмечается отдельно. Причина молчания USB не установлена; Wi-Fi ноутбука не менялся.
+- **Текущая фаза:** `S6.5` — проверяем Wi-Fi на штатной прошивке. ИК отложен.
+- **Как проверяем:** Новый образ записываем один раз на каждую плату. После исправления проверяем затронутый сценарий, отмену и освобождение ресурсов. Полный прогон нужен после 15 принятых изменений, при изменениях общих компонентов, в конце блока или этапа и перед выпуском.
+- **Что проверено:** В dev.390 оба DIV вернулись на главный экран и освободили ресурсы. После записи dev.391 оригинальный DIV перестал отвечать по USB. Причина неизвестна.
+- **Следующий шаг:** Сначала восстановить связь с оригиналом и проверить установленную версию без записи во флеш. Затем проверить на обеих платах dev.392, включая защиту снимков и остановку тестовой сети.
 
-### Functional-first очередь поставки
+### Очередь разработки
 
 | Приоритет | Пользовательский срез | Состояние |
 |---|---|---|
 | FF-0 | Физическая ревью-сборка: пройти все доступные passive top-level workflows, сохранить stable screens/navigation и записать только пользовательские findings | ✅ готово |
 | FF-1 | Radar Wi-Fi/BLE и Targets плюс согласованный cross-radio interaction review `FUNC-17` | ✅ готово |
 | FF-2 | Поставить `FUNC-43` screenshot устройства → Library → export с provenance build/state/time | ✅ готово |
-| FF-3 | Завершить `FUNC-37` Protocol Workbench над immutable Captures; waveform, task-first разметка, comparison и truthful derived-decode screens физически приняты; protected commit/cold reopen по решению владельца отложен до появления второго исправного DIV | ⏸️ безопасно заморожен |
-| FF-4 | Завершить `FUNC-38` local USB/Web browse, search, compare и export, не делая сеть зависимостью устройства; dev.361 завершает двуязычную task-first host/build presentation и local preview, а tooling source `0ca7181` готовит external-client verifier без настройки сети и exact binder parity USB; physical run с dedicated client по решению владельца отложен до второго исправного DIV | ⏸️ безопасно заморожен |
-| FF-5 | Поставить `FUNC-34` IR replay из одного выбранного immutable Capture с preview, confirmation и доказанным Stop/timeout; host/build основа принята на dev.373; replacement board-03 прибыла, optical IR qualification и exact two-board admission ещё открыты | 🟡 в работе |
-| FF-6 | Вернуться к classification/execution signed packages `FUNC-54`, затем к отдельно допускаемым действиям Safe Lab; Automation/HID остаётся zero-output до активации этой строки | ⏸️ безопасно заморожен |
+| FF-3 | Редактор сигналов (`FUNC-37`). Осталось сохранить разметку и открыть её после перезапуска на проверенном стенде. | ⏸️ отложено |
+| FF-4 | Локальный интерфейс (`FUNC-38`). Сравнить результаты USB и Web на отдельном клиенте. | ⏸️ отложено |
+| FF-5 | ИК (`FUNC-34`). В dev.373 прошли тесты на компьютере. Осталось проверить приём и остановку на двух платах. | ⏸️ отложено |
+| FF-6 | Подписанные пакеты (`FUNC-54`). До проверки разрешений выполнение отключено. | ⏸️ отложено |
+| FF-7 | Wi-Fi. Восстановить связь с оригиналом, проверить защиту снимков, пройти основные экраны и переход в Bluetooth. | 🟡 в работе |
 
 ### Фазы текущего этапа
 
@@ -87,7 +90,7 @@ ESP32-Leshy 1.x — переработанная с нуля прошивка д
 | Каждый вывод compare/correlation открывает точное исходное evidence | S6.3 + S6.4 | ✅ готово |
 | Scoped local USB/Web companion просматривает, ищет, сравнивает и экспортирует через общие Actions/schemas | S6.5 | 🟡 в работе |
 | Offline OUI/BLE company/services/protocol profiles обогащают факты с version/provenance, не подменяя raw evidence | S6 | ✅ готово |
-| Scoped Wi-Fi/USB setup изолирует secrets, не экспортирует их и не делает сеть условием Survey/Library | S6 + S8 | ✅ готово |
+| Настройка Wi-Fi и USB защищает пароли при экспорте и на снимках экрана. Обзор и библиотека работают без сети. | S6 + S8 | 🔴 заблокировано |
 | Отдельная Лаборатория показывает разрешённый scope, source, frequency, power, duration и постоянно видимый TX state | S7 | ⬜ дальше |
 | Назад, timeout, panic, fault или потеря control/telemetry физически прекращает каждый TX path | S7 | ⬜ дальше |
 | IR replay использует selected immutable Capture или ready signed multi-button/favorite remote/TV profile после preview и confirmation | S7 | 🟡 в работе |
@@ -143,13 +146,13 @@ scope и происхождение требований закреплены в
 |---|---|---|
 | **Passive audit** | **Защита эфира (CF-001):** RX-only предупреждения о disconnect bursts, конфликтующем twin/PineAP-like поведении, подозрительных BLE tracker/skimmer/drone identifiers и длительном росте шума; каждая находка открывает исходное evidence и uncertainty | ✅ физически принято в exact `1.0.0-dev.242`; DEMO-S7 остаётся открыт для остальных capabilities S7 |
 | **Passive audit** | **Захват Wi-Fi-аутентификации (CF-002):** различает EAPOL/PMKID и complete/incomplete handshake, сохраняет focused Capture и экспортирует PCAP/`hc22000` | ✅ физически принято в exact `1.0.0-dev.255`: проходят явный atomic Save, cold recovery exact CID, radiotap PCAP из двух frame и одна canonical запись `WPA*02` без сохранения private/raw evidence |
-| **Passive audit** | **Полевой обзор (CF-003):** Wi-Fi AP/station и BLE с deduplication, сравнением повторного визита, optional GPS track и локальным WiGLE-compatible экспортом | 🟡 в работе, S7: exact dev.263 физически принимает recovery first/revisit и bounded native плюс честный untimed/unlocated WiGLE export; live station capture и optional trusted GPS/UTC остаются открыты |
+| **Пассивный обзор** | **Полевой обзор (CF-003)** сохраняет визиты и сравнивает наблюдения Wi-Fi и BLE без интернета. | 🟡 В dev.366 проверены станции в обоих визитах, открытие после перезагрузки и экспорт WiGLE. Осталось проверить GPS и точное время на оборудовании. |
 | **Passive audit** | **BLE Inspector, приём (CF-004):** сохраняет совместимые raw advertising records с provenance; это не обещание произвольного BLE link-layer sniffing | ✅ физически принято в exact `1.0.0-dev.270`: «RAW пакеты» selected device, bounded capture/freeze, incremental TFT и versioned local export проходят с clean receive-only teardown |
 | **Passive audit** | **BadUSB inspection (CF-008):** разбирает подписанный Automation/HID script и показывает target, permissions, действия и пределы без исполнения | 🟡 exact physical dev.303 принимает malformed/unsigned packages, а dev.308 — real public-only enrollment/cold restore/revocation при zero output и complete cleanup; классификация signed package trusted/unknown/invalid следующая, execution отключён |
 | **Safe Lab** | **Именованные wireless fixtures (CF-009):** отдельно принятые Wi-Fi/BLE/nRF-рецепты для собственного стенда с выбранными source/target, channel, power/rate, duration, lease и проверяемым Stop | ⬜ запланировано, S7; каждый recipe проходит отдельную safety-приёмку |
-| **Safe Lab** | **Собственные сигналы и метки:** IR replay только из immutable Capture; NFC write/restore с preview, verify и recovery dump; Sub-GHz replay — только после доказанного физического Stop | ⬜ запланировано; NFC зависит от PN532, CC1101 TX сейчас заблокирован |
+| **Лаборатория** | **Свои сигналы и метки** включают ИК-управление и восстановление меток. | 🟡 ИК прошёл тесты на компьютере. Проверка на двух платах отложена. Для NFC нужен PN532. Передача CC1101 заблокирована. |
 | **Active-confirmed** | **BLE Inspector, GATT (CF-004):** подключается только к явно выбранному устройству и перечисляет services/characteristics под отдельными permission и lease | ✅ exact `1.0.0-dev.276`: explicit permission и second confirmation, live bounded enumeration, cleanup wrong-peer/timeout/resource/disconnect-failure и positive recovery физически приняты с zero pair/read/write/subscribe operations |
-| **Active-confirmed** | **Блокировка устройства (CF-006):** local PIN, bounded retry/recovery, optional non-destructive отключение PIN и защита secrets/evidence без блокировки Stop, panic и recovery | ✅ exact dev.331 физически принимает отдельно подтверждённое отключение PIN и exact-CID protected cold reopen без потери данных поверх encrypted storage dev.283 и recovery/admission dev.281; CAP-052 завершён, S7 |
+| **С подтверждением** | **Блокировка устройства (CF-006)** защищает данные и позволяет владельцу отключить PIN. | 🟡 В dev.331 проверены отключение PIN и повторное открытие данных. Осталось проверить защиту снимков и блокировку экрана во время записи. |
 | **Active-confirmed** | **Serial Console (CF-007):** bounded UART monitor/bridge для выбранного внешнего устройства и общий Actions CLI без обхода policy/leases | 🟡 exact dev.285 принимает product UI/CLI и fail-closed path stock RF-shield; positive UART traffic ещё требует проверенного no-RF fixture; произвольный raw GPIO не входит в продукт |
 | **Active-confirmed** | **Automation/HID execution (CF-008):** выполняет только подписанный permissioned script после preview цели, действий, ceilings и конечной длительности | ⬜ запланировано, S7; принятый passive dev.308 намеренно всё ещё не имеет HID/Action output path |
 

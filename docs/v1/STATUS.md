@@ -2,7 +2,7 @@
 
 *Read in: **English** · [Русский](STATUS.ru.md)*
 
-Last updated: **14 September 2026**.
+Last updated: **26 December 2026**.
 
 This is the only document containing live project state. Stable stage boundaries are
 in [DELIVERY_PLAN.md](DELIVERY_PLAN.md); update rules are in
@@ -10,29 +10,45 @@ in [DELIVERY_PLAN.md](DELIVERY_PLAN.md); update rules are in
 
 ## Now
 
-- **Wi-Fi design review (13 September):** the [published screen map](WIFI_UX_MAP.md)
-  documents the proposed five-key task tree, shared no-blank rendering contract
-  and [automatic network enrichment](WIFI_NETWORK_FACTS.md). Source review found
-  that retention of a supplied hidden name was implemented, but the client-frame
-  name → AP-card path and provenance/conflicts needed follow-up. Dev.390 below
-  implements that path; real-client physical qualification remains open.
-  Earlier WF-03 acceptance does not cover the expansion; counters remain fixed.
+- **Review scope.** We checked the status of all 62 features and 21 Wi-Fi tasks. Detailed review covered the changes since dev.390, display captures and the boot failure log. The [screen map](WIFI_UX_MAP.md) distinguishes working paths from mockups.
 - **Active stage:** `S6 — Targets, comparison, localization, and companion`.
 - **Last completed stage:** `S4 — Cross-radio passive platform`.
-- **Current phase:** `S6.5 — functional-first user slices`; active focus: Wi-Fi UX and owned-fixture checks. IR and other radios are parked, not declared complete.
-- **Delivery mode:** `functional-first`: user-visible vertical slices precede additional invisible infrastructure; affected delta HIL runs per slice and the broad matrix runs at block/stage, RC, cross-cutting or cadence boundaries.
-- **Current follow-up:** `E-BUILD-256 / E-AUTO-235 / E-HIL-252 (blocked) / E-UX-102 / RB-M269`: ordinary dev.391 adds a local-only temporary test-network password and an independent client-frame marker. Original DIV received one verified app write but its USB console did not recover; the second DIV was not flashed and remains on dev.390. [Retained deployment blocker](../../tests/hil/evidence/wifi-product-network-dev391-console-blocker.json). No test AP or new HIL acceptance.
-- **Verified checkpoint:** Dev.390: 13 TFT captures; no-name window 20.001 s, real AP-frame name without changing signal observations, touch Stop at 1.056 s, fresh scan samples 3→4 and 4→5 after restoration. Countdown: 26 dynamic / zero static pixels. Source AP deadline: 60.314 s. Both Home/none/lease 0, safety armed, no scan-queue drops or SD operations. Before cleanup, the separate 64-record history retained 64/747 observations (683 capacity drops); this is not lossless recording or a full-matrix/optical acceptance.
+- **Current phase:** `S6.5` — Wi-Fi on ordinary product firmware. IR is on hold.
+- **Delivery mode:** Flash each new image once per board. Check the affected path, cancellation and cleanup after each fix. Run the full suite after 15 accepted changes, for changes to shared components, at block or stage completion and before release.
+- **Build:** `1.0.0-dev.392` masks password and PIN rows in screenshots. The build and host tests passed. Neither DIV has received this version.
+- **Verified checkpoint:** Both DIVs returned Home and released all resources on dev.390. The original DIV stopped responding over USB after the dev.391 write. The cause remains unknown.
+- **History limit.** The [dev.390 run](../../tests/hil/evidence/wifi-name-listen-1.0.0-dev.390.json) had zero scan queue drops. The history buffer held 64 of 747 observations and dropped the other 683.
 - **Replacement DIV intake:** board-03 has arrived and passes partial receive-only intake on dev.378: plausible external receiver identities, all three nRF24 RX sweeps, CC1101/OOK/FSK RX operations, 17 passive Wi-Fi records and 42 BLE devices with zero drops. The 16 MiB factory backup was digest-verified and remains private; exact product firmware is restored at Home/none/lease 0. SD timed out with card presence unconfirmed; optical IR, physical controls/display/sound, PSRAM integrity and known-signal antenna/TX qualification remain open. The Full/Guided artifact stage failed closed on unenrolled media, so **full functional acceptance is not claimed**. See private local intake (raw identifiers are not published). No product code or feature/cadence count changed.
 - **SD intake follow-up:** after the owner inserted board-01's card into board-03, its exact CID matched, 62,534,975,488 B capacity and the existing product root were read successfully through a guaranteed read-only filesystem mount. Zero physical/blocked writes, no formatting or enrollment; Device Lock stayed unchanged and cleanup returned Home/none/lease 0. This resolves the initial SD no-response observation, not write integrity or decryption of protected files. [Checked non-identifying summary](../../tests/hil/evidence/board-03-sd-readonly-20260913.json).
-- **Next evidence gate:** Progress **24/62**, Wi-Fi **17/21 done, 4/21 remaining**. Power-cycle the original DIV, verify exact dev.391 runtime without reflashing, then deploy the same ordinary image once to the receiver. Run the credential/receiver delta, then use an owned phone for the real-client branch. An AP probe response may precede association: preserve first provenance and record the client frame independently. USB silence remains unexplained; laptop Wi-Fi is untouched.
+- **Next evidence gate:** Recover the original console and identify the installed image without flashing. Then check dev.392 on both boards, including screenshot privacy and test-network shutdown.
 - **Latest accepted physical baseline:** exact dev.377 is the latest Wi-Fi entry/heap-oracle UX baseline; exact dev.376 remains the runtime-safety/storage-diagnosis baseline, and exact dev.374 remains the sustained Wi-Fi runtime/watchdog baseline while preserving the dev.372 shared live-list/focus-frame behavior. Exact dev.369 remains the own-Wi-Fi-identity/privacy baseline, exact dev.368 the scoped Connection/offline-boundary baseline, exact dev.367 the Wi-Fi Live Companion/extcap baseline, dev.366 the Field Survey UX/persistence baseline, dev.358 the Protocol Workbench task/result-screen baseline, dev.357 the periodic full checkpoint and repeated-entry BLE/resource baseline, dev.349 the protected screenshot/Library/USB/cold-recovery baseline, dev.343 the owner-accepted no-flicker BLE/UX baseline, and dev.328 the `FF-1` Wi-Fi/BLE/Targets interaction baseline. The composed accepted baseline preserves the completed FF-0/FF-1/FF-2 reviews, supervised Product Survey commits, all nine routes, protected Targets/read-only companion parity, Serial Console stock-profile fail-closed UI/CLI, authenticated encrypted product storage, Device Lock recovery/admission, complete CAP-051 and the safe public-trust lifecycle. Automation/HID execution, positive UART traffic, optional-GPS qualification and HTTP payload parity are not claimed.
 - **Accepted physical baselines:** exact `0.171.0-antenna-status-leds` for the restored per-antenna 0.x LED contract and periodic Home/RF/Targets/companion full checkpoint; exact `0.170.0-companion-usb-rx` for bounded read-only native-USB Session/Target/Compare projections; exact `0.160.0-targets-load-memory` for bounded post-Survey persistence decode and foreground allocation; exact `0.156.0-targets-reject-rebuild` for bounded Reject without ownership mutation and cold recovery; exact `0.155.7-targets-shared-codec` for explainable correlation review, bounded Accept and cold decision recovery; exact `0.154.0-targets-notes-edit` for bounded note set/clear and two cold reopens; exact `0.153.0-targets-tags-edit` for bounded on-device Target tag add/remove and two cold reopens; exact `0.152.0-targets-name-edit` for bounded on-device Target naming and cold reopen; exact `0.151.2-targets-favorite-compact` for the first durable on-device Target mutation; exact `0.150.0-targets-evidence` for stable class/signal-sorted comparison rows and exact evidence drilldown; exact `0.149.0-targets-inplace-reset` for the first real on-device Targets/Compare slice; exact `0.145.0-interface-settings` for persisted interface preferences and safe unavailable Sound; exact `0.144.0-full-guided-s5-rx` for the autonomous Full/Guided passive-receiver/artifact half-gate; exact `0.139.0-s5-runtime-complete` for assembly/power/low-voltage/light-sleep and the software-only Sub-GHz Store route; exact `0.138.0-safety-restart-noos` for Product Survey preparation/admission, calibrated Wi-Fi+BLE workers and Wi-Fi/IR Capture Store worker safety; exact `0.129.0-pre-app-watchdog` remains the retained cold Library IR export baseline. Earlier accepted checkpoints remain retained below.
-- **Current source/build update:** `1.0.0-dev.391`, firmware `18b4798`: static RAM 238840 B, linked flash 3633604 B, app 3634112 B, OTA headroom 560192 B (35904 B above the 512 KiB floor). Ordinary build, complete host suite in Git-retained/tracked mode, focused Wi-Fi tests, ASan/UBSan and 1314 EN/RU strings passed. The previous CI native failure was an obsolete catalog-token guard; it is updated and included in the focused suite. Physical dev.391 acceptance is blocked, not passed.
-- **Working source checkpoint:** exact physical candidate `1.0.0-dev.377` at firmware source `53cc36c4a45fb72cabbf171b8fa828788d776025` and runner/tooling source `975fb844a7f0eb5783fddc1c47dd0037b571e70e` uses 236,008 B static RAM and 3,612,708 B linked flash; the accepted app/factory/ELF images are 3,613,216/3,678,752/25,225,012 B, leaving 581,088 B actual application-image headroom in the 4 MiB OTA slot. Accepted firmware/factory/ELF/map SHA-256 are `ec140e78bac945e6d067dfb2ba2707722f13c86a6f32ce061e3bb4fe5507300a`/`2c1223fc2b283e5177863917aebc1e822cc2abaf75ad54b129362a617d3622b7`/`555abc7f46c1d7d244a9d45a591274c2eaea04ba068a0afae2649286fcdd27a8`/`5f37093a792b9550c5f8537fefc12309f16c79ae7875a8eb61817884934455a8`. OTA margin is 56,800 B above the 512 KiB floor. Board-01 was flashed once for the candidate and the final control reused that exact image; the exact-CID SD stayed read-only, while the clone, Cardputer, Mac Wi-Fi and RF transmission were untouched.
-- **HIL cadence:** Affected scenarios plus adjacent negatives/cleanup; each changed candidate is flashed at most once. Dev.357 is the periodic anchor. Scoped Wi-Fi acceptance advances to **15/15**; warm BLE remains failed. Broad physical matrix is due, not passed or reset by the successful full host suite. BLE and persistent-media/two-board gates prevent full candidate acceptance.
-- **Release state:** released `v0.*` remains the frozen PoC line; no 1.x binary has been released. Historic redesign checkpoints through exact 0.207 remain immutable evidence names. The first source-bearing 1.x build is `1.0.0-dev.208`; dev.391 is the current source/build with deployment blocked; dev.390 has partial Wi-Fi acceptance; dev.380 is the accepted optional-PIN candidate, dev.374 remains the accepted sustained Wi-Fi baseline, dev.373 the accepted IR replay host foundation, and dev.357 the periodic full anchor. `FUNC-34` is active with its fail-closed replay foundation complete but physical two-board acceptance open. CAP-052 is complete including explicit non-destructive PIN disable; CAP-053 has product/stock-negative acceptance with its positive fixture open, CAP-054 has parser/admission, connected passive product route, accepted nested malformed/unsigned UI, real trust verifier/store, owner-visible UI and accepted positive enrollment/cold-restore/revocation, FUNC-46 is complete for the scoped USB/temporary-Wi-Fi setup and offline Survey/Library boundary, and FUNC-37 has physically accepted receive-only waveform, task-first annotation, comparison and truthful derived-decode product screens plus separate atomic-storage foundations. The own-STA/AP portion of FUNC-59 is physically accepted; synthetic owned-Capture identity emulation remains open. Protected annotation/decode commit and cold reopen against a real Capture, trusted/unknown/invalid signed-package inspection, every execution path and physical HTTP payload parity remain open. Phase-complete candidates use `1.0.0-rc.N`, and the first stable redesign release is `1.0.0`.
-- **Current release update:** No 1.x release. Dev.391 is built; deployment/physical acceptance is blocked. Dev.390 remains the accepted bounded AP-name-listener delta, with client association/conflicts still open. Wi-Fi **17/21**, total **24/62**, broad physical cadence **15/15 due**, unchanged.
+- **Dev.392 resources:** `E-BUILD-257 / E-AUTO-236 / RB-M270`. Static RAM 238,848 B, image 3,634,288 B. The OTA slot has 35,728 B beyond the required reserve. [Measurements](RESOURCE_BUDGETS.md).
+- **Archived dev.377 build:** exact physical candidate `1.0.0-dev.377` at firmware source `53cc36c4a45fb72cabbf171b8fa828788d776025` and runner/tooling source `975fb844a7f0eb5783fddc1c47dd0037b571e70e` uses 236,008 B static RAM and 3,612,708 B linked flash; the accepted app/factory/ELF images are 3,613,216/3,678,752/25,225,012 B, leaving 581,088 B actual application-image headroom in the 4 MiB OTA slot. Accepted firmware/factory/ELF/map SHA-256 are `ec140e78bac945e6d067dfb2ba2707722f13c86a6f32ce061e3bb4fe5507300a`/`2c1223fc2b283e5177863917aebc1e822cc2abaf75ad54b129362a617d3622b7`/`555abc7f46c1d7d244a9d45a591274c2eaea04ba068a0afae2649286fcdd27a8`/`5f37093a792b9550c5f8537fefc12309f16c79ae7875a8eb61817884934455a8`. OTA margin is 56,800 B above the 512 KiB floor. Board-01 was flashed once for the candidate and the final control reused that exact image; the exact-CID SD stayed read-only, while the clone, Cardputer, Mac Wi-Fi and RF transmission were untouched.
+- **Release.** The `v0.*` line is frozen. There is no 1.x release yet. The last periodic baseline was dev.357. The **15/15** counter stays due until the full board run passes.
+
+### Work plan
+
+The review reopened **one** connection feature (`FUNC-46`, tracked as `WF-16` for Wi-Fi).
+The [dev.368 test](../../tests/hil/evidence/board-01-connectivity-setup-1.0.0-dev.368.json)
+ended before password creation. A dev.391 USB screenshot could carry the password as pixels.
+Dev.392 substitutes black rows before reading the display. Hardware verification remains open.
+The four Lab tasks `WF-18…21` remain queued and get no credit from this fix.
+
+| Order | Work | Exit criteria |
+|---|---|---|
+| 1. DIV connection | Identify both boards. Read the original's boot log, version, reset reason and safety state before any new flash. | The original responds after a cold start and runs the expected image. If USB stays silent, retain the log and diagnose boot and USB separately. The [dev.391 incident](../../tests/hil/evidence/wifi-product-network-dev391-console-blocker.json) stays open. |
+| 2. Wi-Fi and privacy | Use the same ordinary dev.392 image on both boards. Exercise connection setup, the test network, Stop and the 60 s deadline. Check PIN and Web password handling without recording secrets. | Required fields appear locally. USB captures mask them and SD retains no secret. The idle hint returns after Stop. Both boards end at Home with no leases. Only then restore `WF-16` and `FUNC-46` to done. |
+| 3. Wi-Fi tasks | Follow the [map](WIFI_UX_MAP.md) through first input after idle, lists, details, radar, channels, save and reopen. Check keys and touch with and without SD. | Focus stays on the selected item. No intermediate clears, hangs or lost saved data. Check flicker visually on the panel. Evaluate the owned-phone result separately. |
+| 4. Full regression | Repeat Wi-Fi → Bluetooth without reboot. On [dev.381](../../tests/hil/evidence/board-03-live-radio-1.0.0-dev.381.json) the largest free block was 14,324 B against 28,000 B required. Check SD recovery and run the complete matrix. | Bluetooth reopens reliably, memory stays stable, data survives restart and outputs stop. Reset the counter only after the full run passes. |
+| 5. Finish S5 and S6 | Qualify board-03 for each fixture role. Close S5.3, S5.4 and integrated S5.6. Resume IR, saved annotations and USB/Web comparison on a dedicated client. | Record board results and cold recovery. USB and Web agree. Close S6.6 after S5. Leave the laptop network and Cardputer untouched. |
+| 6. S7 and S8 | Review data protection, extensions and optional hardware against remaining catalog items. Exercise backup, OTA and SD updates, rollback and recovery. | The release candidate passes all mandatory checks. [Endurance](PRE_RELEASE_HIL.md) takes 45 to 60 minutes and completes at least eight cycles. |
+
+After each step, update the tables below and run `python3 tools/readme_roadmap.py --write`.
+The front page counts completed product features and Wi-Fi tasks separately. The totals stay at 62 and 21.
+
+### Earlier decisions
+
 - **Competitor parity review:** the 27 August official-source audit expanded the
   original 47 capabilities to 55. The 1 September seven-competitor decision accepts
   every valuable compatible refinement and adds `CAP-056…CAP-062`/`PR-028…PR-034`
@@ -92,14 +108,7 @@ in [DELIVERY_PLAN.md](DELIVERY_PLAN.md); update rules are in
   bundle through enrollment, cold restoration and revocation, proves isolated
   NVS/SD cleanup and keeps all execution disconnected. See the
   [feature-level audit](COMPETITIVE_ANALYSIS.md#feature-level-parity-audit).
-- **Current objective:** complete the Wi-Fi user journey deliberately: retain the accepted passive discovery/radar/channel/authentication capture foundations, connect the new bounded owned-evidence verifier to the task-first companion workflow, then close the remaining defensive-profile, live-companion, privacy and isolated-lab slices one affected delta at a time. The final `FF-3` protected annotation/decode save/reopen remains explicitly deferred until the second working DIV arrives. The Local Web physical parity run also remains parked until a dedicated client is available; the active laptop network must not be changed. Signed-package classification and execution remain parked
-  at the safe zero-output dev.308 checkpoint while the positive Serial Console
-  fixture and S6/S6.5 physical-HTTP parity gate are externally blocked.
-  Preserve the completed Product Survey terminal, receive-only CAP-048,
-  CAP-049 and CAP-051 boundaries and the accepted
-  CAP-048 and integrated S6.6 device/offline paths;
-  close physical HTTP parity only with a dedicated client, never the active laptop
-  network or Cardputer, and do not claim the blocked S5 predecessor gate.
+- `FF-3` and `FF-4` require a qualified second board. Board-03 has arrived and passed partial intake. Web needs a dedicated client. UART needs a qualified fixture without the RF board. Automation execution stays off.
 - **Retained board-02 boundary (not the new board-03):** board-02 is an unqualified N16R8/DNP variant with RF in
   `fault`. Do not cross-swap shields or emit RF. Official stock v1.6 was observed only
   as bounded manual corroboration (internal Wi-Fi/BLE work; external 2.4 GHz scanner
@@ -187,19 +196,17 @@ not abandoned or claimed complete.
 | FF-0 | Physical review build: traverse every available passive top-level workflow, retain stable screens/navigation and record only user-visible findings | `done` |
 | FF-1 | Wi-Fi/BLE and Targets Radar plus the coherent cross-radio interaction review for `FUNC-17` | `done` |
 | FF-2 | Deliver `FUNC-43` on-device screenshot → Library → export with build/state/time provenance | `done` |
-| FF-3 | Complete `FUNC-37` Protocol Workbench over immutable Captures; waveform, task-first marking, comparison and truthful derived-decode screens are physically accepted; protected commit/cold reopen is deferred by owner decision until the second working DIV arrives | `parked` |
-| FF-4 | Finish `FUNC-38` local USB/Web browse, search, compare and export without making network access a device dependency; dev.361 completes bilingual task-first host/build presentation and local preview, and tooling source `0ca7181` prepares a no-network-configuration external-client verifier plus exact USB parity binder; the dedicated-client physical run is deferred by owner decision until the second working DIV arrives | `parked` |
-| FF-5 | Deliver `FUNC-34` IR replay from one selected immutable Capture with preview, confirmation and proven Stop/timeout; host/build foundation is accepted on dev.373; replacement board-03 has arrived, optical IR qualification and exact two-board admission remain open | `active` |
-| FF-6 | Resume signed-package classification/execution for `FUNC-54`, then individually admitted Safe Lab actions; Automation/HID remains zero-output until this row becomes active | `parked` |
+| FF-3 | Signal editor (`FUNC-37`). Save annotations and reopen them after restart on the qualified setup. | `parked` |
+| FF-4 | Local companion (`FUNC-38`). Compare USB and Web results on a dedicated client. | `parked` |
+| FF-5 | IR (`FUNC-34`). Host tests passed on dev.373. Reception and Stop still need two-board verification. | `parked` |
+| FF-6 | Signed packages (`FUNC-54`). Execution stays off pending permission checks. | `parked` |
+| FF-7 | Wi-Fi. Recover the original console, verify screenshot privacy, review the main screens and switch to Bluetooth. | `active` |
 <!-- LESHY-DELIVERY-QUEUE:END -->
 
 ### Wi-Fi completion queue
 
-The fixed 62-feature catalog remains the product denominator. The focused Wi-Fi
-track has a separately frozen denominator of **21 user outcomes**: currently
-**17/21 done, 4/21 remaining**. A partial foundation does not count as a
-finished outcome; new ideas do not change this denominator and go only to the
-next-release backlog.
+This table tracks 21 Wi-Fi tasks. A task may cover parts of several product features.
+A mockup, a build or a partial test alone cannot close a task.
 
 | ID | User outcome | Catalog scope | State |
 |---|---|---|---|
@@ -218,7 +225,7 @@ next-release backlog.
 | WF-13 | Select a named Airspace Guard sensitivity profile | Wi-Fi part of `FUNC-48` | `done` |
 | WF-14 | Record an offline AP/station Field Survey, compare a revisit and export WiGLE | Wi-Fi part of `FUNC-50` | `done` |
 | WF-15 | Stream read-only evidence into Wireshark/extcap without changing the computer network | Wi-Fi part of `FUNC-57` | `done` |
-| WF-16 | Complete scoped Wi-Fi/USB setup without leaking secrets or making Survey/Library network-dependent | Wi-Fi part of `FUNC-46` | `done` |
+| WF-16 | Set up Wi-Fi or USB without exposing passwords. Check that Survey and Library work offline. | Wi-Fi part of `FUNC-46` | `blocked` |
 | WF-17 | Randomize only Leshy's own STA/AP identities with truthful provenance | Wi-Fi part of `FUNC-59` | `done` |
 | WF-18 | Run bounded targeted handshake assist only for an owned isolated fixture | Wi-Fi part of `FUNC-55` | `queued` |
 | WF-19 | Test a selected channel with declared power/duration and a physical Stop | Wi-Fi part of `FUNC-55` | `queued` |
@@ -298,7 +305,7 @@ awaits the named physical proof.
 | FUNC-43 | User saves a real-TFT screenshot with build/state/time provenance and opens it in Library/export | S5 | `done` |
 | FUNC-44 | Offline OUI/BLE company/service/protocol profiles enrich facts with version/provenance without replacing raw evidence | S6 | `done` |
 | FUNC-45 | One feedback service owns antenna LEDs and buzzer: default 2/255, quiet mode, bounded tones and non-color-only cues | S5 + S6 | `done` |
-| FUNC-46 | Scoped Wi-Fi/USB setup isolates secrets, never exports them and never makes networking a Survey/Library prerequisite | S6 + S8 | `done` |
+| FUNC-46 | Wi-Fi and USB setup keeps passwords out of exports and screenshots. Survey and Library work offline. | S6 + S8 | `blocked` |
 | FUNC-47 | Versioned backup/restore and factory reset show scope/preview/checksum and never overwrite raw Capture without confirmation | S8 | `planned` |
 | FUNC-48 | Named Airspace Guard profiles/sensitivity explain Wi-Fi/BLE/nRF/Sub-GHz conditions, WPA3/PMF/SAE and jamming indicators with exact evidence/uncertainty | S7 | `active` |
 | FUNC-49 | Focused Wi-Fi authentication Capture reports EAPOL/PMKID and complete/incomplete handshakes, then exports PCAP and `hc22000` | S7 | `done` |

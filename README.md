@@ -16,14 +16,16 @@ ESP32-Leshy 1.x is a from-scratch redesign of the firmware for the
 >
 > Stage gates complete: 5 of 9.
 >
-> User functionality: **24/62 done** · 17 active · 6 blocked · 15 planned.
+> User functionality: **23/62 done** · 17 active · 7 blocked · 15 planned.
+>
+> Wi-Fi: **16/21 done** · 5 remaining.
 
-This front-page snapshot is generated from the authoritative 1.x documentation; CI rejects it if it drifts. The checklist is complete for the currently frozen 62-capability 1.x baseline. The 1 September competitor re-audit and product decision are complete: every valuable accepted outcome is inside this denominator, while deferred integrations and the three hard product boundaries remain explicit in the [feature-level audit](docs/v1/COMPETITIVE_ANALYSIS.md#feature-level-parity-audit).
+[Work plan and acceptance criteria](docs/v1/STATUS.md#work-plan) · [Wi-Fi checklist](docs/v1/STATUS.md#wi-fi-completion-queue) · [Feature comparison](docs/v1/COMPETITIVE_ANALYSIS.md#feature-level-parity-audit)
 
-- **Current phase:** `S6.5 — functional-first user slices`; active focus: Wi-Fi UX and owned-fixture checks. IR and other radios are parked, not declared complete.
-- **Delivery mode:** `functional-first`: user-visible vertical slices precede additional invisible infrastructure; affected delta HIL runs per slice and the broad matrix runs at block/stage, RC, cross-cutting or cadence boundaries.
-- **Verified checkpoint:** Dev.390: 13 TFT captures; no-name window 20.001 s, real AP-frame name without changing signal observations, touch Stop at 1.056 s, fresh scan samples 3→4 and 4→5 after restoration. Countdown: 26 dynamic / zero static pixels. Source AP deadline: 60.314 s. Both Home/none/lease 0, safety armed, no scan-queue drops or SD operations. Before cleanup, the separate 64-record history retained 64/747 observations (683 capacity drops); this is not lossless recording or a full-matrix/optical acceptance.
-- **Next gate:** Progress **24/62**, Wi-Fi **17/21 done, 4/21 remaining**. Power-cycle the original DIV, verify exact dev.391 runtime without reflashing, then deploy the same ordinary image once to the receiver. Run the credential/receiver delta, then use an owned phone for the real-client branch. An AP probe response may precede association: preserve first provenance and record the client frame independently. USB silence remains unexplained; laptop Wi-Fi is untouched.
+- **Current phase:** `S6.5` — Wi-Fi on ordinary product firmware. IR is on hold.
+- **Delivery mode:** Flash each new image once per board. Check the affected path, cancellation and cleanup after each fix. Run the full suite after 15 accepted changes, for changes to shared components, at block or stage completion and before release.
+- **Verified checkpoint:** Both DIVs returned Home and released all resources on dev.390. The original DIV stopped responding over USB after the dev.391 write. The cause remains unknown.
+- **Next gate:** Recover the original console and identify the installed image without flashing. Then check dev.392 on both boards, including screenshot privacy and test-network shutdown.
 
 ### Functional-first delivery queue
 
@@ -32,10 +34,11 @@ This front-page snapshot is generated from the authoritative 1.x documentation; 
 | FF-0 | Physical review build: traverse every available passive top-level workflow, retain stable screens/navigation and record only user-visible findings | ✅ complete |
 | FF-1 | Wi-Fi/BLE and Targets Radar plus the coherent cross-radio interaction review for `FUNC-17` | ✅ complete |
 | FF-2 | Deliver `FUNC-43` on-device screenshot → Library → export with build/state/time provenance | ✅ complete |
-| FF-3 | Complete `FUNC-37` Protocol Workbench over immutable Captures; waveform, task-first marking, comparison and truthful derived-decode screens are physically accepted; protected commit/cold reopen is deferred by owner decision until the second working DIV arrives | ⏸️ safely parked |
-| FF-4 | Finish `FUNC-38` local USB/Web browse, search, compare and export without making network access a device dependency; dev.361 completes bilingual task-first host/build presentation and local preview, and tooling source `0ca7181` prepares a no-network-configuration external-client verifier plus exact USB parity binder; the dedicated-client physical run is deferred by owner decision until the second working DIV arrives | ⏸️ safely parked |
-| FF-5 | Deliver `FUNC-34` IR replay from one selected immutable Capture with preview, confirmation and proven Stop/timeout; host/build foundation is accepted on dev.373; replacement board-03 has arrived, optical IR qualification and exact two-board admission remain open | 🟡 active |
-| FF-6 | Resume signed-package classification/execution for `FUNC-54`, then individually admitted Safe Lab actions; Automation/HID remains zero-output until this row becomes active | ⏸️ safely parked |
+| FF-3 | Signal editor (`FUNC-37`). Save annotations and reopen them after restart on the qualified setup. | ⏸️ safely parked |
+| FF-4 | Local companion (`FUNC-38`). Compare USB and Web results on a dedicated client. | ⏸️ safely parked |
+| FF-5 | IR (`FUNC-34`). Host tests passed on dev.373. Reception and Stop still need two-board verification. | ⏸️ safely parked |
+| FF-6 | Signed packages (`FUNC-54`). Execution stays off pending permission checks. | ⏸️ safely parked |
+| FF-7 | Wi-Fi. Recover the original console, verify screenshot privacy, review the main screens and switch to Bluetooth. | 🟡 active |
 
 ### Current stage phases
 
@@ -87,7 +90,7 @@ This front-page snapshot is generated from the authoritative 1.x documentation; 
 | Every compare/correlation conclusion opens its exact source evidence | S6.3 + S6.4 | ✅ complete |
 | Scoped local USB/Web companion browses, searches, compares and exports through shared Actions/schemas | S6.5 | 🟡 in progress |
 | Offline OUI/BLE company/service/protocol profiles enrich facts with version/provenance without replacing raw evidence | S6 | ✅ complete |
-| Scoped Wi-Fi/USB setup isolates secrets, never exports them and never makes networking a Survey/Library prerequisite | S6 + S8 | ✅ complete |
+| Wi-Fi and USB setup keeps passwords out of exports and screenshots. Survey and Library work offline. | S6 + S8 | 🔴 blocked |
 | Separate Lab exposes authorized scope, source, frequency, power, duration and permanently visible TX state | S7 | ⬜ later |
 | Back, timeout, panic, fault or loss of control/telemetry physically stops every TX path | S7 | ⬜ later |
 | IR replay uses selected immutable Capture or a ready signed multi-button/favorite remote/TV profile after preview and explicit confirmation | S7 | 🟡 in progress |
@@ -143,13 +146,13 @@ requirements](docs/v1/PRODUCT_REQUIREMENTS.md), and [live status](docs/v1/STATUS
 |---|---|---|
 | **Passive audit** | **Airspace Guard (CF-001):** RX-only warnings for disconnect bursts, conflicting-twin/PineAP-like behavior, suspicious BLE tracker/skimmer/drone identifiers, and sustained elevated noise; every finding opens its source evidence and uncertainty | ✅ physically accepted in exact `1.0.0-dev.242`; DEMO-S7 remains open for the other S7 capabilities |
 | **Passive audit** | **Wi-Fi authentication Capture (CF-002):** distinguishes EAPOL/PMKID and complete/incomplete handshakes, preserves a focused Capture, and exports PCAP/`hc22000` | ✅ physically accepted in exact `1.0.0-dev.255`: explicit atomic Save, cold exact-CID recovery, two-frame radiotap PCAP and one canonical `WPA*02` export pass without retained private/raw evidence |
-| **Passive audit** | **Field Survey (CF-003):** Wi-Fi AP/station and BLE observations with deduplication, revisit comparison, an optional GPS track, and local WiGLE-compatible export | 🟡 active, S7: exact dev.263 physically accepts first/revisit recovery and bounded native plus truthful untimed/unlocated WiGLE export; live station capture and optional trusted GPS/UTC remain open |
+| **Passive audit** | **Field Survey (CF-003)** records visits and compares Wi-Fi and BLE observations offline. | 🟡 Dev.366 verified stations on both visits, cold reopen and WiGLE export. GPS and trusted time still need hardware verification. |
 | **Passive audit** | **BLE Inspector, receive path (CF-004):** preserves compatible raw advertising records with provenance; this is not a promise of arbitrary BLE link-layer sniffing | ✅ physically accepted in exact `1.0.0-dev.270`: selected-device Raw packets, bounded capture/freeze, incremental TFT and versioned local export pass with clean receive-only teardown |
 | **Passive audit** | **BadUSB inspection (CF-008):** parses a signed Automation/HID script and previews its target, permissions, actions, and bounds without executing it | 🟡 exact physical dev.303 accepts malformed/unsigned packages and dev.308 accepts real public-only enrollment/cold restore/revocation with zero output and complete cleanup; trusted/unknown/invalid signed-package classification remains next, execution disconnected |
 | **Safe Lab** | **Named wireless fixtures (CF-009):** individually accepted Wi-Fi/BLE/nRF recipes for an owned test fixture with selected source/target, channel, power/rate, duration, lease, and a verifiable Stop | ⬜ planned, S7; every recipe has its own safety acceptance |
-| **Safe Lab** | **Owned signals and tags:** IR replay only from an immutable Capture; NFC write/restore with preview, verification, and a recovery dump; Sub-GHz replay only after a physical Stop has been proven | ⬜ planned; NFC requires PN532, and CC1101 TX is currently blocked |
+| **Safe Lab** | **Owned signals and tags** include IR controls and tag recovery. | 🟡 IR passed host tests. Two-board verification is on hold. NFC depends on PN532. CC1101 transmission remains blocked. |
 | **Active-confirmed** | **BLE Inspector, GATT path (CF-004):** connects only to an explicitly selected device and enumerates services/characteristics under separate permission and lease | ✅ exact `1.0.0-dev.276`: explicit permission and second confirmation, live bounded enumeration, wrong-peer/timeout/resource/disconnect-failure cleanup and positive recovery are physically accepted with zero pair/read/write/subscribe operations |
-| **Active-confirmed** | **Device Lock (CF-006):** local PIN, bounded retry/recovery, optional non-destructive PIN disable, and protection for secrets/evidence without blocking Stop, panic, or recovery | ✅ exact dev.331 physically accepts separately confirmed PIN disable and exact-CID protected cold reopen without data loss, on top of dev.283 encrypted storage and dev.281 recovery/admission; CAP-052 is complete, S7 |
+| **Active-confirmed** | **Device Lock (CF-006)** protects saved data and allows the owner to disable the PIN. | 🟡 PIN removal and reopening protected data passed on dev.331. Screen privacy and the lock overlay during recording still need verification. |
 | **Active-confirmed** | **Serial Console (CF-007):** bounded UART monitor/bridge for a selected external device and the shared Actions CLI without bypassing policy/leases | 🟡 exact dev.285 accepts the product UI/CLI and stock RF-shield fail-closed path; positive UART traffic still requires a reviewed no-RF fixture; arbitrary raw GPIO control is outside the product |
 | **Active-confirmed** | **Automation/HID execution (CF-008):** runs only a signed, permissioned script after previewing the target, actions, ceilings, and finite duration | ⬜ planned, S7; accepted passive dev.308 deliberately still provides no HID/Action output path |
 

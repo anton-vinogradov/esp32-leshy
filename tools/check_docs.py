@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-from readme_roadmap import drift_errors as readme_roadmap_drift_errors
+from readme_roadmap import EXPECTED_WIFI, drift_errors as readme_roadmap_drift_errors
 from export_wifi_map import drift_errors as wifi_map_drift_errors
 
 
@@ -27,7 +27,7 @@ def main() -> int:
     errors.extend(readme_roadmap_drift_errors())
     errors.extend(wifi_map_drift_errors())
     if ids(V1 / "WIFI_UX_MAP.md", r"\bWF-\d{2}\b") != {
-        f"WF-{number:02d}" for number in range(1, 22)
+        f"WF-{number:02d}" for number in range(1, EXPECTED_WIFI + 1)
     }:
         errors.append("Wi-Fi screen map must cover the fixed WF-01..WF-21 set")
 

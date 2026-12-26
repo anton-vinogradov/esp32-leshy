@@ -63,21 +63,21 @@ panel touch was captured, so physical touch acceptance remains explicitly open.
 
 ### Actual display capture
 
-`ui.capture` reads the ILI9341 display GRAM in four-row tiles and returns:
+`ui.capture` reads the ILI9341 display one scanline at a time. Each frame contains
 
 1. one NDJSON `frame_begin` record with width, height, format, byte count, and UI
    revision;
 2. exactly `width × height × 2` bytes of `rgb565be` pixels;
 3. one NDJSON `frame_end` record with the same byte count and revision.
 
-The 240×320 target therefore transfers 153,600 bytes. Its tile buffer is 1,920 B;
-capture does not require PSRAM or a permanent framebuffer. The host converts those
-pixels to PNG and records SHA-256 for the source pixels and PNG.
+The 240×320 frame uses 153,600 bytes on the wire and a 480 B row buffer.
+The host converts RGB565 to PNG and records SHA-256 for both files.
 
-This proves display-controller contents, orientation, rendering, and navigation
-state. It does not prove backlight brightness, viewing angle, panel damage, touch
-alignment, or physical color calibration; those still require appropriate physical
-HIL evidence.
+From dev.392, USB and SD captures substitute black rows for PIN cells and the
+test-network and Web passwords. The device skips those reads until it repaints
+the field or clears the page. Active network sessions also block saving to SD.
+Verify sensitive text locally without recording it. Check flicker, brightness,
+viewing angle, colors and touch alignment on the physical panel.
 
 ## Reproducible host path
 

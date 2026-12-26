@@ -2,7 +2,7 @@
 
 *Читать на: [English](STATUS.md) · **Русский***
 
-Последнее обновление: **14 сентября 2026 года**.
+Последнее обновление: **26 декабря 2026 года**.
 
 Это единственный документ с живым состоянием проекта. Границы этапов находятся в
 [DELIVERY_PLAN.ru.md](DELIVERY_PLAN.ru.md), а правила обновления — в
@@ -10,29 +10,45 @@
 
 ## Сейчас
 
-- **Ревью Wi-Fi UX (13 сентября):** [публикуемая карта экранов](WIFI_UX_MAP.ru.md)
-  описывает проект дерева задач, пяти клавиш, общей отрисовки без промежуточной
-  очистки и [автоматического обогащения сети](WIFI_NETWORK_FACTS.ru.md).
-  Ревью подтвердило сохранение полученного скрытого имени, но выявило пробел
-  в пути клиентский кадр → карточка AP и источниках/конфликтах. Dev.390 ниже
-  реализует этот путь; физическая проверка реального клиента остаётся открытой.
-  Прежняя приёмка WF-03 расширение не доказывает. Счётчики не меняются.
+- **Фокус ревью.** Проверили статусы всех 62 функций и 21 задачи Wi-Fi. Подробно разобрали изменения после dev.390, снимки экрана и журнал сбоя загрузки. [Карта экранов](WIFI_UX_MAP.ru.md) отделяет реализованные пути от макетов.
 - **Активный этап:** `S6 — Targets, сравнение, локализация и companion`.
 - **Последний закрытый этап:** `S4 — Cross-radio passive platform`.
-- **Текущая фаза:** `S6.5 — functional-first пользовательские срезы`; сейчас Wi-Fi UX и проверки на собственных устройствах. ИК и другие радио отложены, а не завершены.
-- **Режим поставки:** `functional-first`: пользовательские вертикальные срезы идут перед дополнительной невидимой инфраструктурой; для каждого среза запускается затронутый delta-HIL, а широкая matrix — на границе блока/этапа, RC, cross-cutting change или cadence.
-- **Текущее follow-up:** `E-BUILD-256 / E-AUTO-235 / E-HIL-252 (blocked) / E-UX-102 / RB-M269`: обычная dev.391 добавляет временный пароль тестовой сети только на TFT и отдельный признак клиентского кадра. На оригинал однократно записан и проверен app, но USB-консоль не восстановилась; второй DIV не прошивался и остаётся на dev.390. [Сохранённый блокер деплоя](../../tests/hil/evidence/wifi-product-network-dev391-console-blocker.json). Тестовая AP не запускалась, новой приёмки HIL нет.
-- **Проверенный checkpoint:** Dev.390: 13 снимков TFT; окно без имени 20,001 с, имя из кадра AP без подмены отсчётов сигнала, touch Stop через 1,056 с, свежие отсчёты 3→4 и 4→5 после возврата скана. Таймер: 26 динамических / ноль статических пикселей. Таймер AP: 60,314 с. Оба Home/none/lease 0, safety armed, без потерь scan-очереди и операций SD. Перед cleanup отдельная история на 64 записи удержала 64/747 наблюдений (683 capacity drops); это не запись без потерь, полная matrix или оптическая приёмка.
+- **Текущая фаза:** `S6.5` — проверяем Wi-Fi на штатной прошивке. ИК отложен.
+- **Режим поставки:** Новый образ записываем один раз на каждую плату. После исправления проверяем затронутый сценарий, отмену и освобождение ресурсов. Полный прогон нужен после 15 принятых изменений, при изменениях общих компонентов, в конце блока или этапа и перед выпуском.
+- **Сборка:** `1.0.0-dev.392` закрывает строки с паролями и PIN в снимках. Сборка и тесты на компьютере прошли. На DIV версия ещё не установлена.
+- **Проверенный checkpoint:** В dev.390 оба DIV вернулись на главный экран и освободили ресурсы. После записи dev.391 оригинальный DIV перестал отвечать по USB. Причина неизвестна.
+- **Ограничение истории.** В [прогоне dev.390](../../tests/hil/evidence/wifi-name-listen-1.0.0-dev.390.json) очередь сканирования работала без потерь. В историю поместились 64 из 747 наблюдений. Остальные 683 в неё не попали.
 - **Входная проверка нового DIV:** board-03 прибыла и прошла частичную приёмную диагностику на dev.378: корректные identities внешних приёмников, RX sweep всех трёх nRF24, RX operations CC1101/OOK/FSK, 17 пассивно обнаруженных Wi-Fi records и 42 BLE devices без потерь. Полный заводской backup 16 MiB проверен по digest и остаётся приватным; exact product восстановлен в Home/none/lease 0. SD не ответила, наличие карты не подтверждено; оптический ИК, физические кнопки/тач/экран/звук, целостность PSRAM и известный сигнал через антенны/TX ещё не проверены. Artifact stage Full/Guided завершился fail-closed на unenrolled media, поэтому **полная исправность не заявлена**. См. приватный локальный intake (сырые идентификаторы не публикуются). Product code и счётчики функций/cadence не менялись.
 - **Повторная проверка SD:** после установки владельцем карты board-01 в board-03 exact CID совпал, ёмкость 62 534 975 488 B и существующий product root успешно прочитаны через гарантированно read-only mount. Physical/blocked writes — zero, форматирования и enrollment не было; Device Lock не изменён, после cleanup — Home/none/lease 0. Это закрывает первоначальный SD no-response, но не проверку записи или расшифровку защищённых файлов. [Проверенная обезличенная сводка](../../tests/hil/evidence/board-03-sd-readonly-20260913.json).
-- **Следующий evidence gate:** Прогресс **24/62**, Wi-Fi **17/21 готово, 4/21 осталось**. Переподключить питание оригинала, без перепрошивки проверить точный runtime dev.391, затем один раз установить тот же обычный образ на приёмник. Выполнить дельту пароля/приёмника, затем проверить клиентскую ветку своим телефоном. Ответ AP на probe может прийти раньше association: первый источник сохраняется, клиентский кадр отмечается отдельно. Причина молчания USB не установлена; Wi-Fi ноутбука не менялся.
+- **Следующий evidence gate:** Сначала восстановить связь с оригиналом и проверить установленную версию без записи во флеш. Затем проверить на обеих платах dev.392, включая защиту снимков и остановку тестовой сети.
 - **Последний принятый physical baseline:** dev.377 — последний baseline UX входа Wi-Fi и heap oracle; dev.376 остаётся baseline runtime-safety/storage diagnosis, dev.374 — baseline длительной работы Wi-Fi/runtime-watchdog с сохранением общего live-list/focus-frame поведения dev.372. Dev.369 остаётся baseline собственной Wi-Fi identity/privacy, dev.368 — baseline scoped «Подключение» и offline boundary, dev.367 — baseline Wi-Fi Live Companion/extcap, dev.366 — Field Survey UX/persistence, dev.358 — task/result screens Protocol Workbench, dev.357 — periodic full checkpoint и baseline повторного BLE entry/resources, dev.349 — baseline protected screenshot/Library/USB/cold recovery, dev.343 — owner-accepted no-flicker BLE/UX baseline, dev.328 — interaction baseline `FF-1` Wi-Fi/BLE/Targets. Совместный принятый baseline сохраняет завершённые review FF-0/FF-1/FF-2, supervised commits Product Survey, все девять routes, protected Targets/read-only companion parity, stock-profile fail-closed UI/CLI Serial Console, authenticated encrypted product storage, recovery/admission Device Lock, complete CAP-051 и безопасный public-trust lifecycle. Execution Automation/HID, positive UART traffic, qualification optional GPS и parity HTTP payload не заявлены.
 - **Принятые physical baselines:** exact `0.171.0-antenna-status-leds` для восстановленного per-antenna LED-контракта 0.x и периодического полного checkpoint Home/RF/Targets/companion; exact `0.170.0-companion-usb-rx` для bounded read-only projections Session/Target/Compare по native USB; exact `0.160.0-targets-load-memory` для bounded post-Survey persistence decode и foreground allocation; exact `0.156.0-targets-reject-rebuild` для bounded Reject без изменения ownership и cold recovery; exact `0.155.7-targets-shared-codec` для объяснимого review correlation, bounded Accept и cold recovery решения; exact `0.154.0-targets-notes-edit` для bounded записи/очистки заметки и двух cold reopen; exact `0.153.0-targets-tags-edit` для bounded добавления/удаления тегов Target и двух cold reopen; exact `0.152.0-targets-name-edit` для bounded on-device имени Target и cold reopen; exact `0.151.2-targets-favorite-compact` для первой durable on-device mutation Target; exact `0.150.0-targets-evidence` для стабильных class/signal-sorted строк compare и exact evidence drilldown; exact `0.149.0-targets-inplace-reset` для первого реального on-device slice Targets/Compare; exact `0.145.0-interface-settings` для сохраняемых настроек интерфейса и безопасно недоступного Звука; exact `0.144.0-full-guided-s5-rx` для автономной половины Full/Guided passive receivers/artifacts; exact `0.139.0-s5-runtime-complete` для assembly/power/low-voltage/light-sleep и software-only path Store Sub-GHz; exact `0.138.0-safety-restart-noos` для preparation/admission Product Survey, калиброванных workers Wi-Fi+BLE и safety paths Wi-Fi/IR Capture Store; exact `0.129.0-pre-app-watchdog` остаётся retained baseline cold Library export IR. Все прежние checkpoints сохранены ниже.
-- **Текущее обновление source/build:** `1.0.0-dev.391`, firmware `18b4798`: static RAM 238840 B, linked flash 3633604 B, app 3634112 B, OTA headroom 560192 B (35904 B сверх 512 KiB). Прошли обычная сборка, полный host-suite в режиме Git-retained/tracked, Wi-Fi дельта, ASan/UBSan и 1314 EN/RU строк. Причиной прежнего CI native failure был устаревший catalog-token guard; он исправлен и включён в focused suite. Физическая приёмка dev.391 заблокирована, не пройдена.
-- **Текущий source checkpoint:** exact physical candidate `1.0.0-dev.377` на firmware source `53cc36c4a45fb72cabbf171b8fa828788d776025` и runner/tooling source `975fb844a7f0eb5783fddc1c47dd0037b571e70e` использует 236 008 B static RAM и 3 612 708 B linked flash; принятые app/factory/ELF images равны 3 613 216/3 678 752/25 225 012 B, actual application-image headroom OTA slot 4 MiB — 581 088 B. Принятые SHA-256 firmware/factory/ELF/map — `ec140e78bac945e6d067dfb2ba2707722f13c86a6f32ce061e3bb4fe5507300a`/`2c1223fc2b283e5177863917aebc1e822cc2abaf75ad54b129362a617d3622b7`/`555abc7f46c1d7d244a9d45a591274c2eaea04ba068a0afae2649286fcdd27a8`/`5f37093a792b9550c5f8537fefc12309f16c79ae7875a8eb61817884934455a8`. Запас OTA — 56 800 B выше floor 512 KiB. Board-01 прошита один раз для candidate, финальный control переиспользовал exact image; exact-CID SD оставалась read-only, clone, Cardputer, Wi-Fi Mac и RF transmission не затрагивались.
-- **Cadence HIL:** Затронутые сценарии плюс соседние negatives/cleanup; каждый изменённый candidate прошивается максимум один раз. Dev.357 — periodic anchor. Scoped Wi-Fi acceptance повышает cadence до **15/15**; тёплый BLE остаётся failed. Широкая physical matrix требуется, но не пройдена и не обнулена успешным полным host-suite. BLE и persistent-media/двухплатные gates не позволяют принять candidate целиком.
-- **Релизный статус:** выпущенная линейка `v0.*` остаётся замороженным PoC; бинарник 1.x ещё не выпускался. Исторические checkpoints редизайна по exact 0.207 включительно сохраняют неизменяемые evidence names. Первая source-bearing сборка 1.x — `1.0.0-dev.208`; dev.391 — текущий source/build с блокером деплоя; dev.390 имеет частичную приёмку Wi-Fi; dev.380 — принятый optional-PIN candidate, dev.374 остаётся принятым baseline длительной работы Wi-Fi, dev.373 — host-основой IR replay, dev.357 — periodic full anchor. `FUNC-34` активен: fail-closed основа replay готова, physical two-board acceptance открыта. CAP-052 завершён, включая явное non-destructive отключение PIN; CAP-053 имеет product/stock-negative acceptance с открытым positive fixture, CAP-054 имеет parser/admission, подключённый passive product route, принятый nested malformed/unsigned UI, real trust verifier/store, owner-visible UI и принятый positive enrollment/cold-restore/revocation, FUNC-46 завершён для scoped setup USB/temporary Wi-Fi и offline boundary Survey/Library, а FUNC-37 имеет физически принятые receive-only waveform, task-first annotation, comparison и truthful derived-decode product screens плюс основы отдельного atomic storage. Часть FUNC-59 про собственные STA/AP identities принята физически; synthetic identity из owned Capture остаётся открыта. Protected commit/cold reopen annotation/decode на реальном Capture, inspection signed package trusted/unknown/invalid, каждый execution path и physical HTTP payload parity остаются открыты. Phase-complete candidates имеют вид `1.0.0-rc.N`, первый stable релиз редизайна — `1.0.0`.
-- **Текущее release update:** Релиза 1.x нет. Dev.391 собрана, деплой/физическая приёмка заблокированы. Dev.390 остаётся принятой дельтой AP-name listener, клиентский association/конфликты открыты. Wi-Fi **17/21**, всего **24/62**, широкая physical cadence **15/15 — требуется**, без изменений.
+- **Ресурсы dev.392:** `E-BUILD-257 / E-AUTO-236 / RB-M270`. Статическая RAM 238 848 Б, образ 3 634 288 Б. Сверх обязательного резерва OTA осталось 35 728 Б. [Измерения](RESOURCE_BUDGETS.ru.md).
+- **Архив сборки dev.377:** exact physical candidate `1.0.0-dev.377` на firmware source `53cc36c4a45fb72cabbf171b8fa828788d776025` и runner/tooling source `975fb844a7f0eb5783fddc1c47dd0037b571e70e` использует 236 008 B static RAM и 3 612 708 B linked flash; принятые app/factory/ELF images равны 3 613 216/3 678 752/25 225 012 B, actual application-image headroom OTA slot 4 MiB — 581 088 B. Принятые SHA-256 firmware/factory/ELF/map — `ec140e78bac945e6d067dfb2ba2707722f13c86a6f32ce061e3bb4fe5507300a`/`2c1223fc2b283e5177863917aebc1e822cc2abaf75ad54b129362a617d3622b7`/`555abc7f46c1d7d244a9d45a591274c2eaea04ba068a0afae2649286fcdd27a8`/`5f37093a792b9550c5f8537fefc12309f16c79ae7875a8eb61817884934455a8`. Запас OTA — 56 800 B выше floor 512 KiB. Board-01 прошита один раз для candidate, финальный control переиспользовал exact image; exact-CID SD оставалась read-only, clone, Cardputer, Wi-Fi Mac и RF transmission не затрагивались.
+- **Релиз.** Ветка `v0.*` заморожена. Релиза 1.x ещё нет. Последняя полная периодическая проверка прошла на dev.357. Счётчик **15/15** остаётся открытым, пока не пройдёт общий прогон на платах.
+
+### План работ
+
+По итогам ревью вернули на проверку **одну** функцию подключения (`FUNC-46`, в Wi-Fi это `WF-16`).
+[Проверка dev.368](../../tests/hil/evidence/board-01-connectivity-setup-1.0.0-dev.368.json)
+закончилась до создания пароля. В dev.391 снимок по USB мог передать пароль в пикселях.
+В dev.392 закрытые строки заменяются чёрными до чтения дисплея. Физическая проверка ещё нужна.
+Четыре задачи лаборатории `WF-18…21` остаются в очереди. Исправление снимков не закрывает их.
+
+| Порядок | Что делаем | Когда переходим дальше |
+|---|---|---|
+| 1. Связь с DIV | Сверить идентификаторы обеих плат. С оригинала сначала снять журнал загрузки, версию, причину сброса и состояние защиты без перепрошивки. | Оригинал отвечает после холодного старта и показывает ожидаемый образ. Если USB снова молчит, сохранить журнал и отдельно проверить загрузку и канал USB. [Сбой dev.391](../../tests/hil/evidence/wifi-product-network-dev391-console-blocker.json) остаётся открытым. |
+| 2. Wi-Fi и приватность | На обеих платах проверить один обычный образ dev.392. Пройти подключение, тестовую сеть, Стоп и таймер 60 с. Проверить PIN и пароль веб-интерфейса без записи самих секретов. | На дисплее видны нужные данные. В USB-снимке строки закрыты, на SD секрет не попадает. После остановки вернулась подсказка, обе платы на главном экране, все ресурсы свободны. Тогда вернуть `WF-16` и `FUNC-46` в готовые. |
+| 3. Сценарии Wi-Fi | По [карте](WIFI_UX_MAP.ru.md) пройти первый ввод после простоя, списки, карточку, радар, каналы, запись и повторное открытие. Проверить клавиши и касания, работу с картой и без неё. | Выбор остаётся на нужной строке. Нет промежуточного стирания, зависаний и потери сохранённых данных. Мерцание проверить глазами на дисплее. Результат с собственным телефоном оценить отдельно. |
+| 4. Общая проверка | Воспроизвести переход Wi-Fi → Bluetooth без перезагрузки. В [dev.381](../../tests/hil/evidence/board-03-live-radio-1.0.0-dev.381.json) крупнейший блок памяти был 14 324 Б при необходимых 28 000 Б. Проверить восстановление SD и выполнить полный прогон. | Bluetooth открывается повторно, память стабильна, данные переживают перезапуск, выходы отключены. Обнулить счётчик только после успешного общего прогона. |
+| 5. Завершение S5 и S6 | Проверить готовность board-03 для каждого стендового сценария. Закрыть S5.3, S5.4 и общую S5.6. Вернуться к ИК, сохранению разметки и сравнению результатов USB и Web на отдельном клиенте. | Есть результаты на платах и после холодного запуска. Данные USB и Web совпадают. Закрыть S6.6 после S5. Сеть ноутбука и Cardputer не использовать. |
+| 6. S7 и S8 | По оставшимся строкам каталога проверить защиту данных, расширения и доступность дополнительного оборудования. Пройти резервное копирование, обновление по воздуху и с SD, откат и восстановление. | Для кандидата в релиз пройдены все обязательные проверки. [Прогон на выносливость](PRE_RELEASE_HIL.ru.md) занимает от 45 до 60 минут и включает минимум 8 полных циклов. |
+
+После каждого шага обновлять таблицы ниже и выполнять `python3 tools/readme_roadmap.py --write`.
+Главная считает готовые строки отдельно для продукта и Wi-Fi. Знаменатели остаются 62 и 21.
+
+### Ранее принятые решения
+
 - **Review конкурентного паритета:** официальный аудит 27 августа расширил исходные
   47 capabilities до 55. Решением 1 сентября по семи конкурентам приняты все ценные
   совместимые refinements и добавлены `CAP-056…CAP-062`/`PR-028…PR-034` под S7.
@@ -92,13 +108,7 @@
   bundle через enrollment, cold restore и revocation, доказывает cleanup isolated
   NVS/SD и сохраняет всё execution disconnected. См.
   [пофункциональный аудит](COMPETITIVE_ANALYSIS.ru.md#пофункциональный-аудит-паритета).
-- **Главная цель текущего этапа:** последовательно завершить пользовательский Wi-Fi journey: сохранить принятые основы passive discovery/radar/channel/authentication Capture, связать новый bounded verifier собственного evidence с task-first workflow companion, затем закрывать оставшиеся defensive-profile, live-companion, privacy и isolated-lab slices по одной affected delta. Финальный protected save/reopen annotation/decode `FF-3` явно отложен до появления второго исправного DIV. Physical parity Local Web также остаётся отложенной до dedicated client; активную сеть ноутбука менять нельзя. Classification и execution signed package
-  остаются замороженными на безопасном zero-output checkpoint dev.308, пока positive
-  fixture Serial Console и physical-HTTP parity gate S6/S6.5 externally blocked.
-  Сохранять завершённые Product Survey terminal, receive-only boundaries CAP-048,
-  CAP-049 и CAP-051, а также принятые CAP-048 и integrated device/offline path
-  S6.6; physical HTTP parity закрывать только с dedicated client, никогда через
-  активную сеть ноутбука или Cardputer, и не объявлять predecessor gate S5 пройденным.
+- Для `FF-3` и `FF-4` нужна проверенная вторая плата. Board-03 уже получена и прошла часть проверок. Для Web нужен отдельный клиент, для UART — проверенный стенд без радиоплаты. Исполнение сценариев автоматизации отключено.
 - **Сохранённая граница board-02 (не новой board-03):** board-02 — unqualified N16R8/DNP variant с RF в `fault`.
   Не cross-swap-ить shields и не излучать RF. Official stock v1.6 использован только
   как bounded manual corroboration (internal Wi-Fi/BLE работают; внешний scanner
@@ -185,19 +195,17 @@
 | FF-0 | Физическая ревью-сборка: пройти все доступные passive top-level workflows, сохранить stable screens/navigation и записать только пользовательские findings | `done` |
 | FF-1 | Radar Wi-Fi/BLE и Targets плюс согласованный cross-radio interaction review `FUNC-17` | `done` |
 | FF-2 | Поставить `FUNC-43` screenshot устройства → Library → export с provenance build/state/time | `done` |
-| FF-3 | Завершить `FUNC-37` Protocol Workbench над immutable Captures; waveform, task-first разметка, comparison и truthful derived-decode screens физически приняты; protected commit/cold reopen по решению владельца отложен до появления второго исправного DIV | `parked` |
-| FF-4 | Завершить `FUNC-38` local USB/Web browse, search, compare и export, не делая сеть зависимостью устройства; dev.361 завершает двуязычную task-first host/build presentation и local preview, а tooling source `0ca7181` готовит external-client verifier без настройки сети и exact binder parity USB; physical run с dedicated client по решению владельца отложен до второго исправного DIV | `parked` |
-| FF-5 | Поставить `FUNC-34` IR replay из одного выбранного immutable Capture с preview, confirmation и доказанным Stop/timeout; host/build основа принята на dev.373; replacement board-03 прибыла, optical IR qualification и exact two-board admission ещё открыты | `active` |
-| FF-6 | Вернуться к classification/execution signed packages `FUNC-54`, затем к отдельно допускаемым действиям Safe Lab; Automation/HID остаётся zero-output до активации этой строки | `parked` |
+| FF-3 | Редактор сигналов (`FUNC-37`). Осталось сохранить разметку и открыть её после перезапуска на проверенном стенде. | `parked` |
+| FF-4 | Локальный интерфейс (`FUNC-38`). Сравнить результаты USB и Web на отдельном клиенте. | `parked` |
+| FF-5 | ИК (`FUNC-34`). В dev.373 прошли тесты на компьютере. Осталось проверить приём и остановку на двух платах. | `parked` |
+| FF-6 | Подписанные пакеты (`FUNC-54`). До проверки разрешений выполнение отключено. | `parked` |
+| FF-7 | Wi-Fi. Восстановить связь с оригиналом, проверить защиту снимков, пройти основные экраны и переход в Bluetooth. | `active` |
 <!-- LESHY-DELIVERY-QUEUE:END -->
 
 ### Очередь завершения Wi-Fi
 
-Знаменателем продукта остаётся fixed catalog из 62 функций. Для целевого Wi-Fi
-трека отдельно заморожен знаменатель **21 пользовательский результат**: сейчас
-**17/21 готово, 4/21 осталось**. Частичный foundation не считается готовой
-функцией; новые идеи не меняют этот знаменатель и попадают только в backlog
-следующего релиза.
+Таблица фиксирует 21 задачу Wi-Fi. Одна задача может затрагивать несколько функций продукта.
+Обновление макета, новая сборка или частичная проверка сами по себе не закрывают задачу.
 
 | ID | Пользовательский результат | Scope каталога | Состояние |
 |---|---|---|---|
@@ -216,7 +224,7 @@
 | WF-13 | Выбрать именованный профиль чувствительности Защиты эфира | Wi-Fi-часть `FUNC-48` | `done` |
 | WF-14 | Записать offline Field Survey AP/station, сравнить revisit и экспортировать WiGLE | Wi-Fi-часть `FUNC-50` | `done` |
 | WF-15 | Потоково передать read-only evidence в Wireshark/extcap без изменения сети компьютера | Wi-Fi-часть `FUNC-57` | `done` |
-| WF-16 | Пройти scoped Wi-Fi/USB setup без утечки secrets и зависимости Survey/Library от сети | Wi-Fi-часть `FUNC-46` | `done` |
+| WF-16 | Настроить подключение по Wi-Fi или USB без раскрытия паролей. Проверить работу обзора и библиотеки без сети. | Wi-Fi-часть `FUNC-46` | `blocked` |
 | WF-17 | Рандомизировать только собственные identities STA/AP Лешего с truthful provenance | Wi-Fi-часть `FUNC-59` | `done` |
 | WF-18 | Запустить bounded targeted handshake-assist только для своей isolated fixture | Wi-Fi-часть `FUNC-55` | `queued` |
 | WF-19 | Проверить устойчивость выбранного канала с declared power/duration и physical Stop | Wi-Fi-часть `FUNC-55` | `queued` |
@@ -297,7 +305,7 @@ software/UI или conditional path ожидают названное physical p
 | FUNC-43 | Пользователь сохраняет screenshot реального TFT с build/state/time provenance и открывает его в Library/export | S5 | `done` |
 | FUNC-44 | Offline OUI/BLE company/services/protocol profiles обогащают факты с version/provenance, не подменяя raw evidence | S6 | `done` |
 | FUNC-45 | Единый feedback service владеет status LED антенн и buzzer: default 2/255, quiet mode, bounded tones и доступные без цвета cues | S5 + S6 | `done` |
-| FUNC-46 | Scoped Wi-Fi/USB setup изолирует secrets, не экспортирует их и не делает сеть условием Survey/Library | S6 + S8 | `done` |
+| FUNC-46 | Настройка Wi-Fi и USB защищает пароли при экспорте и на снимках экрана. Обзор и библиотека работают без сети. | S6 + S8 | `blocked` |
 | FUNC-47 | Versioned backup/restore и factory reset показывают scope/preview/checksum и не перезаписывают raw Capture без confirm | S8 | `planned` |
 | FUNC-48 | Named profiles/sensitivity Защиты эфира объясняют Wi-Fi/BLE/nRF/Sub-GHz conditions, WPA3/PMF/SAE и jamming indicators с exact evidence/uncertainty | S7 | `active` |
 | FUNC-49 | Focused Wi-Fi authentication Capture показывает EAPOL/PMKID и complete/incomplete handshakes, затем экспортирует PCAP и `hc22000` | S7 | `done` |

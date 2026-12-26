@@ -27,8 +27,9 @@ positive remains a separate gate; host coverage alone does not close it.
 
 ## User presentation
 
-Dev.391 preparation (built; deployment blocked): the ordinary test-network screen
-shows a new random WPA2 password while active, never in USB state or on SD.
+The test network displays a temporary WPA2 password while active. Dev.391 omitted
+it from text replies but could include it in USB screenshots. Dev.392 masks those
+rows before capture. The [board check](STATUS.md#work-plan) remains open.
 The listener retains the first client frame independently: a directed AP probe
 response can arrive first, so AP-first is not relabelled as client-first.
 The display says a connection **frame was heard**, not that authentication,

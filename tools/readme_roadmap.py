@@ -21,6 +21,7 @@ FUNCTIONS_START_MARKER = "<!-- LESHY-FUNCTIONS:START -->"
 FUNCTIONS_END_MARKER = "<!-- LESHY-FUNCTIONS:END -->"
 EXPECTED_STAGES = tuple(f"S{index}" for index in range(9))
 EXPECTED_FUNCTIONS = 62
+EXPECTED_WIFI = 21
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class LanguageConfig:
     now_label: str
     progress: str
     functionality_progress: str
+    wifi_progress: str
     source_note: str
     detailed_status: str
     stage_plan: str
@@ -59,14 +61,11 @@ CONFIGS = (
             "User functionality: **{done}/{total} done** · {active} active · "
             "{blocked} blocked · {planned} planned."
         ),
+        wifi_progress="Wi-Fi: **{done}/{total} done** · {remaining} remaining.",
         source_note=(
-            "This front-page snapshot is generated from the authoritative 1.x "
-            "documentation; CI rejects it if it drifts. The checklist is complete "
-            "for the currently frozen 62-capability 1.x baseline. The 1 September "
-            "competitor re-audit and product decision are complete: every valuable "
-            "accepted outcome is inside this denominator, while deferred integrations "
-            "and the three hard product boundaries remain explicit in the "
-            "[feature-level audit](docs/v1/COMPETITIVE_ANALYSIS.md#feature-level-parity-audit)."
+            "[Work plan and acceptance criteria](docs/v1/STATUS.md#work-plan) · "
+            "[Wi-Fi checklist](docs/v1/STATUS.md#wi-fi-completion-queue) · "
+            "[Feature comparison](docs/v1/COMPETITIVE_ANALYSIS.md#feature-level-parity-audit)"
         ),
         detailed_status="live status and next evidence gate",
         stage_plan="stage outcomes and exit gates",
@@ -104,14 +103,11 @@ CONFIGS = (
             "{active} в работе · {blocked} заблокированы · "
             "{planned} запланированы."
         ),
+        wifi_progress="Wi-Fi: **{done}/{total} готово** · осталось {remaining}.",
         source_note=(
-            "Этот срез главной страницы генерируется из документации-точки-истины "
-            "1.x; CI отклоняет рассинхрон. Checklist полный для принятого baseline "
-            "из 62 capabilities, знаменатель зафиксирован. Повторный аудит "
-            "конкурентов и product decision от 1 сентября завершены: все ценные "
-            "принятые outcomes входят в знаменатель, а отложенные integrations и "
-            "три жёсткие продуктовые границы явно перечислены в "
-            "[пофункциональном аудите](docs/v1/COMPETITIVE_ANALYSIS.ru.md#пофункциональный-аудит-паритета)."
+            "[План и критерии готовности](docs/v1/STATUS.ru.md#план-работ) · "
+            "[Задачи Wi-Fi](docs/v1/STATUS.ru.md#очередь-завершения-wi-fi) · "
+            "[Сравнение функций](docs/v1/COMPETITIVE_ANALYSIS.ru.md#пофункциональный-аудит-паритета)"
         ),
         detailed_status="живой статус и ближайший evidence gate",
         stage_plan="результаты и exit gates этапов",
@@ -122,17 +118,17 @@ CONFIGS = (
         },
         snapshot_fields=(
             ("Текущая фаза", "Текущая фаза"),
-            ("Режим поставки", "Режим поставки"),
-            ("Проверенный checkpoint", "Проверенный checkpoint"),
-            ("Следующий evidence gate", "Следующий gate"),
+            ("Режим поставки", "Как проверяем"),
+            ("Проверенный checkpoint", "Что проверено"),
+            ("Следующий evidence gate", "Следующий шаг"),
         ),
         phases_heading="Фазы текущего этапа",
         phase_columns=("Фаза", "Результат / exit gate", "Статус"),
-        queue_heading="Functional-first очередь поставки",
+        queue_heading="Очередь разработки",
         queue_columns=("Приоритет", "Пользовательский срез", "Состояние"),
         queue_status_labels={
             "done": "готово", "active": "в работе", "next": "следующий", "queued": "в очереди",
-            "parked": "безопасно заморожен",
+            "parked": "отложено",
         },
         functions_heading="Полный каталог пользовательских возможностей",
         function_columns=("Возможность", "Этап поставки", "Статус"),
@@ -275,6 +271,16 @@ def parse_delivery_queue(config: LanguageConfig) -> list[tuple[str, str, str]]:
     return rows
 
 
+def parse_wifi(config: LanguageConfig) -> list[tuple[str, str]]:
+    rows = re.findall(r"^\| (WF-\d+) \| [^|]+ \| [^|]+ \| `([^`]+)` \|$",
+                      config.status.read_text(encoding="utf-8"), re.MULTILINE)
+    if [key for key, _ in rows] != [f"WF-{i:02d}" for i in range(1, EXPECTED_WIFI + 1)]:
+        raise ValueError(f"{config.status}: expected ordered WF-01 through WF-{EXPECTED_WIFI}")
+    if any(state not in {"done", "active", "blocked", "queued"} for _, state in rows):
+        raise ValueError(f"{config.status}: unsupported Wi-Fi state")
+    return rows
+
+
 def parse_functionality(config: LanguageConfig) -> list[tuple[str, str, str, str]]:
     text = config.status.read_text(encoding="utf-8")
     pattern = re.compile(
@@ -323,6 +329,8 @@ def render(config: LanguageConfig) -> str:
     active = next(stage for stage in EXPECTED_STAGES if states[stage] == "active")
     phases = parse_active_phases(config, active)
     queue = parse_delivery_queue(config)
+    wifi = parse_wifi(config)
+    wifi_done = sum(state == "done" for _, state in wifi)
     functionality = sorted(
         parse_functionality(config), key=functionality_implementation_key)
     functionality_counts = {
@@ -344,6 +352,9 @@ def render(config: LanguageConfig) -> str:
         ">",
         "> " + config.functionality_progress.format(
             total=len(functionality), **functionality_counts),
+        ">",
+        "> " + config.wifi_progress.format(
+            total=len(wifi), done=wifi_done, remaining=len(wifi) - wifi_done),
         "",
         config.source_note,
         "",
@@ -426,6 +437,7 @@ def drift_errors() -> list[str]:
     try:
         phase_shapes = []
         queue_shapes = []
+        wifi_shapes = []
         function_shapes = []
         for config in CONFIGS:
             states = parse_stage_states(config.status)
@@ -440,6 +452,7 @@ def drift_errors() -> list[str]:
                 (queue_id, state) for queue_id, _slice, state
                 in parse_delivery_queue(config)
             ])
+            wifi_shapes.append(parse_wifi(config))
             function_shapes.append([
                 (function_id, stage, state)
                 for function_id, _label, stage, state
@@ -451,6 +464,8 @@ def drift_errors() -> list[str]:
         if queue_shapes[0] != queue_shapes[1]:
             errors.append(
                 "EN/RU functional-first queue IDs or states differ in canonical STATUS")
+        if wifi_shapes[0] != wifi_shapes[1]:
+            errors.append("EN/RU Wi-Fi IDs or states differ in canonical STATUS")
         if function_shapes[0] != function_shapes[1]:
             errors.append(
                 "EN/RU functionality IDs, stages or states differ in canonical STATUS")

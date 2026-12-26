@@ -2,7 +2,17 @@
 
 *Read in: **English** · [Русский](RESOURCE_BUDGETS.ru.md)*
 
-## Current build; hardware blocked — RB-M269 (14 September 2026)
+## Screenshot privacy — RB-M270 (26 December 2026)
+
+The ordinary dev.392 build uses **238,848 B** of static RAM (+8 B) and
+**3,633,792 B** of linked flash. The **3,634,288 B** app (+176 B) leaves
+**560,016 B** in the OTA slot, **35,728 B** above the 512 KiB reserve.
+Both capture paths reuse the existing 480 B row buffer. Heap use on hardware remains unverified.
+
+App SHA-256 `80128a7dee46a81755cd67a6f27010d6023732e6cf9b2779425ee69c71624713`.
+Embedded ELF SHA-256 `f3818d004d45fd7fd84fb1832360da48688124b64a913acefc41d4b28c7ab8af`.
+
+## Previous build, hardware blocked — RB-M269 (14 September 2026)
 
 Ordinary dev.391, source `18b4798`: static RAM **238840 B** (+104 vs dev.390),
 linked flash **3633604 B**, app **3634112 B**, OTA free **560192 B**
