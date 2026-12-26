@@ -189,6 +189,7 @@
 #include "ui/AntennaStatusController.h"
 #include "ui/AirspaceGuardPresenter.h"
 #include "ui/LanguageController.h"
+#include "ui/CapturePrivacy.h"
 #include "ui/UiComponents.h"
 #include "ui/UiController.h"
 #include "ui/UiStrings.h"
@@ -3872,6 +3873,7 @@ constexpr std::int32_t kCaptureRows = 1;
 // baseline has no usable PSRAM, so a full 153,600-byte framebuffer must never
 // be required.
 std::array<std::uint16_t, kScreenWidth * kCaptureRows> uiCapturePixels{};
+leshy1::ui::visual::CapturePrivacy capturePrivacy;
 
 bool appendGoldenObservations(SurveySession& session) {
     static constexpr std::uint8_t kBssids[3][6] = {
@@ -14121,6 +14123,7 @@ void setUiCursor(UiTextRole role, std::int16_t x, std::int16_t top) {
 constexpr std::int16_t kLiveTextRowWidth = Layout::ContentWidth;
 constexpr std::int16_t kLiveTextRowHeight = 24;
 constexpr std::int16_t kLiveMetaTextRowHeight = 19;
+constexpr std::int16_t kMetaTextInset = 2;
 
 bool beginLiveTextRow(UiTextRole role, std::uint16_t foreground,
                       std::uint16_t background) {
@@ -14177,19 +14180,18 @@ bool beginLiveMetaTextRow(std::uint16_t foreground,
 
 bool pushLiveMetaTextRow(const char* text, std::uint16_t foreground,
                          std::int16_t top) {
-    constexpr std::int16_t kLocalTextTop = 2;
     if (beginLiveMetaTextRow(foreground, Palette::Canvas)) {
         liveMetaTextRowSprite.setCursor(
-            2, kLocalTextTop + kRobotoCondensedMetaAscent);
+            2, kMetaTextInset + kRobotoCondensedMetaAscent);
         liveMetaTextRowSprite.print(text);
         liveMetaTextRowSprite.pushSprite(
-            Layout::Edge, top - kLocalTextTop);
+            Layout::Edge, top - kMetaTextInset);
         ++liveTextRowPushes;
         return true;
     }
 
     ++liveTextRowDirectFallbacks;
-    display.fillRect(Layout::Edge, top - kLocalTextTop,
+    display.fillRect(Layout::Edge, top - kMetaTextInset,
                      Layout::ContentWidth, kLiveMetaTextRowHeight,
                      Palette::Canvas);
     display.setTextColor(foreground, Palette::Canvas);
@@ -15388,6 +15390,7 @@ void renderHeader(const char* title, bool clearContent) {
         display.fillRect(0, header.y + header.height, Layout::ScreenWidth,
                          Layout::ScreenHeight - header.height,
                          Palette::Canvas);
+        capturePrivacy.clear();
     }
     display.setTextColor(Palette::TextPrimary, Palette::Header);
     const bool home = uiController.isRoot() && !safetySupervisor.latched();
@@ -16226,6 +16229,7 @@ void renderDeviceLockPinCells() {
         static_cast<std::int16_t>((Layout::ScreenWidth - kCellsWidth) / 2);
     constexpr std::int16_t kCellTop = 88;
     constexpr std::int16_t kCellHeight = 42;
+    capturePrivacy.protect(kCellTop, kCellHeight);
     for (std::size_t index = 0;
          index < DeviceLockController::kProductPinDigits; ++index) {
         const bool selected = index == deviceLockController.cursor();
@@ -17713,6 +17717,7 @@ void emitWifiTestNetworkState(Stream& reply) {
     const auto& mac = boardWifiTestNetwork.bssid();
     reply.printf(
         "{\"schema\":\"leshy.wifi.test_network.v1\",\"kind\":\"state\","
+        "\"capture_redaction\":true,"
         "\"active\":%s,\"radio_started\":%s,\"hidden\":%s,"
         "\"ssid\":\"%s\",\"bssid\":\"%02x%02x%02x%02x%02x%02x\","
         "\"channel\":6,\"remaining_s\":%lu,\"limit_ms\":60000,"
@@ -17766,7 +17771,9 @@ void renderWifiTestNetwork(bool force) {
     // Cache only visibility, not the secret. Each new session crosses idle;
     // failed paints retry. The credential disappears on Stop or expiry.
     const char* credentialState = wifiTestNetwork.running() ? "active" : "idle";
-    static_assert(76 - 2 + kLiveMetaTextRowHeight <= Components::homeRow(1).y,
+    constexpr std::int16_t credentialTop = 76;
+    constexpr std::int16_t rowTop = credentialTop - kMetaTextInset;
+    static_assert(rowTop + kLiveMetaTextRowHeight <= Components::homeRow(1).y,
         "temporary credential must not overwrite the first button frame");
     if (wifiTestTextCache.changed(4, credentialState, Palette::TextSecondary)) {
         char credential[80]{};
@@ -17774,8 +17781,12 @@ void renderWifiTestNetwork(bool force) {
             std::snprintf(credential, sizeof(credential), tr(UiTextId::WifiTestPassword),
                 boardWifiTestNetwork.displayPassword());
         else std::snprintf(credential, sizeof(credential), "%s", tr(UiTextId::WifiTestPasswordIdle));
-        if (pushLiveMetaTextRow(credential, Palette::TextSecondary, 76))
+        if (wifiTestNetwork.running())
+            capturePrivacy.protect(rowTop, kLiveMetaTextRowHeight);
+        if (pushLiveMetaTextRow(credential, Palette::TextSecondary, credentialTop)) {
             wifiTestTextCache.publish(4, credentialState, Palette::TextSecondary);
+            if (!wifiTestNetwork.running()) capturePrivacy.clear();
+        }
         volatile char* secret = credential;
         for (std::size_t i = 0; i < sizeof(credential); ++i) secret[i] = 0;
     }
@@ -23767,6 +23778,8 @@ void renderWebCompanionPage(bool clearContent) {
     renderMetric(0, line, Tone::Positive);
     std::snprintf(line, sizeof(line), tr(UiTextId::CompanionWebPassFormat),
                   webCompanionCredentials.passphrase.data());
+    constexpr Rect passRow = Components::metricRow(1);
+    capturePrivacy.protect(passRow.y - 2, passRow.height);
     renderMetric(1, line, Tone::Warning);
     renderMetric(2, tr(UiTextId::CompanionWebUrl), Tone::Positive);
     renderMetric(3, tr(UiTextId::CompanionWebTimeout), Tone::Muted);
@@ -34970,8 +34983,7 @@ void captureDisplay(Stream& reply) {
     reply.println(line);
     reply.flush();
     for (std::int32_t y = 0; y < kScreenHeight; y += kCaptureRows) {
-        display.readRect(0, y, kScreenWidth, kCaptureRows,
-                         uiCapturePixels.data());
+        capturePrivacy.readRow(display, y, uiCapturePixels);
         reply.write(reinterpret_cast<const std::uint8_t*>(
                         uiCapturePixels.data()),
                     uiCapturePixels.size() * sizeof(uiCapturePixels[0]));
@@ -35017,10 +35029,8 @@ bool loadScreenshotDisplayBand(ScreenshotDisplaySource* context,
         leshy1::storage::kScreenshotHeight - firstRow;
     const std::size_t rows = rowsRemaining < kCaptureRows
         ? rowsRemaining : kCaptureRows;
-    display.readRect(0, static_cast<std::int32_t>(firstRow),
-                     leshy1::storage::kScreenshotWidth,
-                     static_cast<std::int32_t>(rows),
-                     uiCapturePixels.data());
+    capturePrivacy.readRow(display, static_cast<std::int32_t>(firstRow),
+                           uiCapturePixels);
     if (!screenshotStorageProgress()) {
         context->failure = "safety_latched";
         return false;

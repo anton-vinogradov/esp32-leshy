@@ -736,6 +736,7 @@ def best_effort_cleanup(device: Any, timeout: float = 20.0) -> dict[str, Any]:
 def _capture_once(
         device: Any, output: Path, name: str,
         record_transform: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+        validate_pixels: Callable[[bytes], None] | None = None,
 ) -> dict[str, Any]:
     from capture_1x_ui import read_json, rgb565be_to_png
 
@@ -756,9 +757,9 @@ def _capture_once(
     if begin.get("revision") != end.get("revision") or begin.get("revision") != state.get("revision"):
         raise RuntimeError(f"{name}: UI revision changed during capture")
     raw = bytes(frame)
+    if validate_pixels is not None:
+        validate_pixels(raw)
     png = rgb565be_to_png(raw, int(begin["width"]), int(begin["height"]))
-    (output / f"{name}.rgb565").write_bytes(raw)
-    (output / f"{name}.png").write_bytes(png)
     record = {
         "frame_begin": begin,
         "frame_end": end,
@@ -770,6 +771,8 @@ def _capture_once(
         record = record_transform(record)
         if not isinstance(record, dict):
             raise TypeError("framebuffer capture record transform must return a dict")
+    (output / f"{name}.rgb565").write_bytes(raw)
+    (output / f"{name}.png").write_bytes(png)
     write_json(output / f"{name}.json", record)
     return record
 
@@ -783,6 +786,7 @@ def synchronize_capture_console(device: Any) -> None:
 def capture(
         device: Any, output: Path, name: str, maximum_attempts: int = 2,
         record_transform: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+        validate_pixels: Callable[[bytes], None] | None = None,
 ) -> dict[str, Any]:
     """Capture one framebuffer with one bounded USB transport retry."""
     if maximum_attempts < 1:
@@ -791,7 +795,8 @@ def capture(
     for attempt in range(1, maximum_attempts + 1):
         try:
             record = _capture_once(
-                device, output, name, record_transform=record_transform)
+                device, output, name, record_transform=record_transform,
+                validate_pixels=validate_pixels)
             record["transport_attempts"] = attempt
             record["transport_transient_retries"] = attempt - 1
             record["transport_transient_errors"] = transient_errors

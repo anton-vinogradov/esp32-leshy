@@ -5,7 +5,14 @@ import hashlib
 import json
 from pathlib import Path
 from esp_app_identity import app_elf_sha256
-from run_wifi_product_network_hil import bssid_hash, countdown_diff
+from run_wifi_product_network_hil import bssid_hash, check_capture_redaction, countdown_diff
+
+# These two retained images predate the password row. A missing runner flag
+# must never exempt a new image from the capture check.
+PRE_PASSWORD_IMAGES = {
+    "48a117e959ddee0ad529b58277a6cd3af815bb636385a29f96c69a099c61b680",  # dev.388
+    "0dcee2984aca7e83c021158add4cd966844cd0cfac50488b6c32405e2c5e6da4",  # dev.390
+}
 
 SCREENS = {"source-ready", "source-running", "source-running-later", "hidden",
            "hidden_no_name", "resolved", "retained", "source-deadline"}
@@ -104,17 +111,16 @@ def check(run, folder):
              pixels["dynamic_pixels"] > 0, "countdown final-pixel delta")
     except (OSError, RuntimeError):
         need(False, "complete countdown pixels")
-    if run.get('credential_display_requested'):
+    if run.get("image_sha256") not in PRE_PASSWORD_IMAGES:
+        need(states.get("menu_off", {}).get("capture_redaction") is True,
+             "capture protection unavailable")
         try:
-            def region(name):
-                raw = (folder / 'frames' / (name + '.rgb565')).read_bytes()
-                return raw[74 * 240 * 2:93 * 240 * 2]
-            idle, active, ended = (region(name) for name in ('source-ready', 'source-running', 'source-deadline'))
-            need(len(idle) == len(active) == len(ended) == 19 * 240 * 2 and
-                 idle != active and idle == ended, 'ephemeral credential TFT region')
-            need(run.get('credential_pixels') == {'shown_region_changed': True, 'inactive_region_restored': True},
-                 'credential pixel report')
-        except OSError: need(False, 'credential TFT unavailable')
+            expected = check_capture_redaction(folder / "frames")
+            need(run.get("credential_pixels") == expected, "credential pixel report")
+        except (OSError, RuntimeError) as error:
+            need(False, "credential capture: " + str(error))
+    else:
+        need(run.get("credential_pixels") is None, "unexpected legacy credential claim")
     return failures
 
 

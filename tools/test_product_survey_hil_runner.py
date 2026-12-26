@@ -691,7 +691,7 @@ class ProductSurveyHilRunnerTests(unittest.TestCase):
         self.assertEqual(1, device.resets)
         synchronize.assert_called_once_with(device)
 
-    def test_capture_transform_failure_precedes_json_sidecar_write(self) -> None:
+    def test_capture_checks_precede_all_artifact_writes(self) -> None:
         class Device:
             def __init__(self) -> None:
                 self.frame = bytearray(b"\x00\x01")
@@ -711,13 +711,17 @@ class ProductSurveyHilRunnerTests(unittest.TestCase):
         records = iter((
             {"bytes": 2, "width": 1, "height": 1, "revision": 7},
             {"revision": 7},
-        ))
+        ) * 2)
         capture_module.read_json = lambda *_args, **_kwargs: next(records)
         capture_module.rgb565be_to_png = lambda *_args, **_kwargs: b"png"
 
         def reject_private_record(record: dict[str, Any]) -> dict[str, Any]:
             self.assertEqual("private-network", record["state"]["ssid"])
             raise RuntimeError("synthetic sanitizer crash")
+
+        def reject_pixels(raw: bytes) -> None:
+            self.assertEqual(raw, b"\x00\x01")
+            raise RuntimeError("private pixels")
 
         with tempfile.TemporaryDirectory() as directory, patch.dict(
                 sys.modules, {"capture_1x_ui": capture_module}), patch.object(
@@ -728,7 +732,10 @@ class ProductSurveyHilRunnerTests(unittest.TestCase):
                 RUNNER._capture_once(
                     Device(), output, "screen",
                     record_transform=reject_private_record)
-            self.assertFalse((output / "screen.json").exists())
+            self.assertEqual(list(output.iterdir()), [])
+            with self.assertRaisesRegex(RuntimeError, "private pixels"):
+                RUNNER.capture(Device(), output, "screen", validate_pixels=reject_pixels)
+            self.assertEqual(list(output.iterdir()), [])
 
 
 if __name__ == "__main__":

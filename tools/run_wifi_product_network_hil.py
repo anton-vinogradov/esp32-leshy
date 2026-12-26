@@ -37,6 +37,26 @@ def countdown_diff(before, after):
             counts["dynamic_pixels" if 238 <= pixel // 240 < 258 else "static_pixels"] += 1
     return counts
 
+def credential_rows(raw):
+    require(len(raw) == 240 * 320 * 2, "incomplete TFT frame")
+    return raw[74 * 240 * 2:93 * 240 * 2]
+
+
+def require_masked_capture(raw):
+    require(not any(credential_rows(raw)), "unmasked credential pixels")
+
+
+def check_capture_redaction(frames):
+    def frame(label):
+        return (frames / (label + ".rgb565")).read_bytes()
+
+    idle = credential_rows(frame("source-ready"))
+    require(any(idle) and idle == credential_rows(frame("source-deadline")), "idle text not restored")
+    for label in ("source-running", "source-running-later"):
+        require_masked_capture(frame(label))
+    return {"active_rows_masked": True, "inactive_region_restored": True}
+
+
 def name_countdown_diff(before, after):
     require(len(before) == len(after) == 240 * 320 * 2, "incomplete TFT frame")
     counts = {"dynamic_pixels": 0, "static_pixels": 0}
@@ -57,8 +77,8 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--name-listen", action="store_true",
                         help="Also verify ordinary 20-second selected-name listening (not client association)")
-    parser.add_argument("--credential-display", action="store_true",
-                        help="Verify the local-only temporary password region (dev.391+)")
+    # Older launchers supplied this flag. Redaction is now mandatory.
+    parser.add_argument("--credential-display", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     require(args.source_port != args.receiver_port, "ports must differ")
     require(args.source_mac.replace(":", "").lower() !=
@@ -81,7 +101,6 @@ def main():
               "app_elf_sha256": app_elf_sha256(image), "failures": [],
               "board_identities": board_identities,
               "name_listener_requested": args.name_listen,
-              "credential_display_requested": args.credential_display,
               "states": {}, "screens": {}, "cleanup": {}}
 
     def checkpoint(step):
@@ -97,7 +116,9 @@ def main():
         checkpoint("capture:" + name)
         # A 30-second transport retry can cross the 20-second receive deadline
         # and compare different scenes. Preserve the transport failure instead.
-        report["screens"][name] = capture(device, frames, name, maximum_attempts=1)
+        validate = require_masked_capture if name in ("source-running", "source-running-later") else None
+        report["screens"][name] = capture(device, frames, name, maximum_attempts=1,
+                                          validate_pixels=validate)
     def root_item(device, identifier):
         require(ui(device)["page"] == "home", "Home required")
         for _ in range(20):
@@ -172,6 +193,8 @@ def main():
             require(not state["active"] and not state["radio_started"] and
                     state["cleanup_complete"], "menu must not start AP")
             report["states"]["menu_off"] = state
+            require(state.get("capture_redaction") is True,
+                    "firmware lacks USB capture protection; test network will stay off")
             screen(source, "source-ready")
             # Normal visibility control, then touch the real Start row.
             if not state["hidden"]:
@@ -359,18 +382,7 @@ def main():
                     "physical deadline outside timing bounds")
             report["states"]["deadline"] = ended
             screen(source, "source-deadline")
-            if args.credential_display:
-                # The old/expired credential itself never enters JSON/logs.
-                def credential_pixels(label):
-                    raw = (frames / (label + ".rgb565")).read_bytes()
-                    require(len(raw) == 153600, "incomplete credential TFT frame")
-                    return raw[74 * 240 * 2:93 * 240 * 2]
-                idle = credential_pixels("source-ready")
-                active = credential_pixels("source-running")
-                ended = credential_pixels("source-deadline")
-                require(idle != active and idle == ended,
-                        "local credential not shown/removed across deadline")
-                report["credential_pixels"] = {"shown_region_changed": True, "inactive_region_restored": True}
+            report["credential_pixels"] = check_capture_redaction(frames)
             report["status"] = "pass"
         except (Exception, KeyboardInterrupt) as error:
             report["status"] = "failed"

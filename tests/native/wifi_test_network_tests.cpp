@@ -3,8 +3,43 @@
 #include <iostream>
 #include "apps/self_test/WifiTestNetwork.h"
 #include "apps/self_test/SelfTestController.h"
+#include "ui/CapturePrivacy.h"
 using namespace leshy1::apps::self_test;
+
+namespace {
+using namespace leshy1::ui::visual;
+
+struct TestDisplay {
+    int reads = 0;
+    void readRect(int x, int y, int width, int height, std::uint16_t* out) {
+        assert(x == 0 && width == Layout::ScreenWidth && height == 1);
+        ++reads;
+        for (int i = 0; i < width; ++i) out[i] = static_cast<std::uint16_t>(y + 1);
+    }
+};
+
+void checkCaptureRows(std::int16_t top, std::int16_t height) {
+    TestDisplay display;
+    CapturePrivacy privacy;
+    std::array<std::uint16_t, Layout::ScreenWidth> row{};
+    privacy.protect(top, height);
+    for (int y = top - 1; y <= top + height; ++y) {
+        row.fill(0xffff);
+        privacy.readRow(display, y, row);
+        const int expected = y == top - 1 || y == top + height ? y + 1 : 0;
+        for (auto pixel : row) assert(pixel == expected);
+    }
+    assert(display.reads == 2);
+    privacy.clear();
+    privacy.readRow(display, top, row);
+    for (auto pixel : row) assert(pixel == top + 1);
+}
+}  // namespace
+
 int main() {
+    checkCaptureRows(74, 19);  // Test network.
+    checkCaptureRows(72, 28);  // Web companion.
+    checkCaptureRows(88, 42);  // PIN editor.
     WifiTestNetwork network;
     assert(!network.running() && !network.due(100));
     assert(!network.begin(100, false, true));

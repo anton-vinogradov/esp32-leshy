@@ -3,45 +3,59 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
-from esp_app_identity import app_elf_sha256
+from esp_app_identity import app_elf_sha256, app_elf_sha256_from_bytes
 
 
 def retain_console_timeout(folder, deploy_log):
-    """Bind a verified write followed by a silent console; infer no CPU cause."""
+    """Keep the one-retry/ROM-entry incident distinct from other startup failures."""
     image = (folder / 'firmware.bin').read_bytes()
-    deploy = deploy_log.read_text()
-    if deploy.count('Hash of data verified.') != 1 or 'TimeoutError: timed out synchronizing the firmware console' not in deploy:
-        raise ValueError('expected one verified write and console synchronization failure')
-    if f'Wrote {len(image)} bytes' not in deploy:
-        raise ValueError('flash length differs from retained image')
-    source = (folder / 'source-post-deploy-probe.log').read_bytes()
-    reset = (folder / 'source-one-reset.log').read_bytes()
-    if source or reset: raise ValueError('not a silent-console case; inspect new evidence')
-    receiver_raw = (folder / 'receiver-post-deploy-probe.log').read_bytes()
-    receiver = next(json.loads(line) for line in receiver_raw.splitlines()
-        if line.startswith(b'{"schema":"leshy.ui.v1"'))
-    if not (receiver['page'] == 'home' and receiver['lease_mask'] == 0 and not receiver['safety_latched']):
+    logs = {name: (folder / name).read_bytes() for name in (
+        'source-boot.log', 'source-post-deploy-probe.log',
+        'receiver-post-deploy-probe.log', 'source-one-reset.log')}
+    logs[deploy_log.name] = deploy_log.read_bytes()
+    deploy = logs[deploy_log.name].decode().splitlines()
+    writes = [line for line in deploy if line.startswith('Wrote ')]
+    verified = 'Hash of data verified.'
+    timeout = 'TimeoutError: timed out synchronizing the firmware console'
+    if (len(writes) != 1 or not re.match(
+            rf'Wrote {len(image)} bytes .* at 0x00010000\b', writes[0]) or
+            deploy.count(verified) != 1 or deploy[-1] != timeout or
+            deploy.index(writes[0]) >= deploy.index(verified)):
+        raise ValueError('expected one app write, verification, then a console timeout')
+    if logs['source-post-deploy-probe.log'] or logs['source-one-reset.log']:
+        raise ValueError('not a silent-console case; inspect new evidence')
+    records = [json.loads(line) for line in logs['receiver-post-deploy-probe.log'].splitlines()
+               if line.strip()]
+    receiver = records[-1] if records else {}
+    if (receiver.get('schema') != 'leshy.ui.v1' or receiver.get('kind') != 'state' or
+            receiver.get('page') != 'home' or receiver.get('lease_mask') != 0 or
+            receiver.get('safety_latched') is not False):
         raise ValueError('receiver not verified idle')
-    boot_raw = (folder / 'source-boot.log').read_bytes()
-    retry = [json.loads(line) for line in boot_raw.splitlines()
-        if line.startswith(b'{"schema":"leshy.storage.product_boot_retry.v1"')]
-    if not retry or any(not item['cleanup_complete'] or item['blocked_write_attempts'] != 0 for item in retry):
+    boot = logs['source-boot.log'].strip().splitlines()
+    if (len(boot) < 3 or not boot[1].startswith(b'ESP-ROM:esp32s3-') or
+            not re.fullmatch(rb'entry 0x[0-9a-fA-F]+', boot[-1]) or
+            any(line.startswith((b'{', b'ESP-ROM:', b'entry ')) for line in boot[2:-1])):
+        raise ValueError('expected a retry followed by one ROM boot ending at entry')
+    retry = json.loads(boot[0])
+    if (retry.get('schema') != 'leshy.storage.product_boot_retry.v1' or
+            retry.get('kind') != 'restart' or retry.get('reason') != 'transient_missing_media' or
+            retry.get('completed_attempts') != 1 or retry.get('next_attempt') != 2 or
+            retry.get('cleanup_complete') is not True or retry.get('owned_after') != 0 or
+            retry.get('blocked_write_attempts') != 0):
         raise ValueError('missing clean boot-retry evidence')
-    paths = [deploy_log] + [folder / name for name in ('source-boot.log',
-        'source-post-deploy-probe.log', 'receiver-post-deploy-probe.log', 'source-one-reset.log')]
-    return dict(schema='leshy.wifi_product_boot.console_timeout.v1', status='blocked',
+    return dict(schema='leshy.wifi_product_boot.console_timeout.v2', status='blocked',
         two_board_acceptance=False, application_runtime_verified=False,
-        app_elf_sha256=app_elf_sha256(folder / 'firmware.bin'),
+        app_elf_sha256=app_elf_sha256_from_bytes(image),
         image_sha256=hashlib.sha256(image).hexdigest(), image_bytes=len(image),
-        verified_flash_writes=1, test_network_started=False,
-        observed_sd_retry_attempts=[item['completed_attempts'] for item in retry],
-        source_post_flash_state='unknown; USB silent',
+        verified_flash_writes=1, observed_sd_retry_attempts=[retry['completed_attempts']],
+        source_post_flash_state='unknown',
         receiver_state={key:receiver[key] for key in ('page','lease_mask','safety_latched')},
-        receiver_flashed=False, controlled_reset_attempts=1,
-        cause='Unconfirmed. Last serial output is a clean missing-media retry followed by ROM boot; silence does not distinguish a stalled application from a USB transport failure.',
-        private_log_sha256={path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in paths},
-        limits='No new feature/cadence credit, no test AP or client positive. Do not infer a watchdog trip, SD defect, or safe final source state from a silent console.')
+        cause='Unknown. The boot log ends at ROM entry after a missing-media retry.',
+        private_log_sha256={name: hashlib.sha256(raw).hexdigest() for name, raw in logs.items()},
+        limits='The write log matches the candidate length only. Empty logs cannot prove a reset, '
+               'its duration, or the final radio state. No hardware acceptance.')
 
 
 def retain(before, after):

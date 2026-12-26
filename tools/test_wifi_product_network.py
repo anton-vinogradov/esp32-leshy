@@ -46,7 +46,7 @@ class ProductNetworkTests(unittest.TestCase):
         self.assertEqual(runner.bssid_hash("000000000000"), 2138539933)
     def test_timed_capture_never_retries_into_another_scene(self):
         source = Path(runner.__file__).read_text()
-        self.assertIn("capture(device, frames, name, maximum_attempts=1)", source)
+        self.assertIn("capture(device, frames, name, maximum_attempts=1,", source)
     def test_credential_not_logged_or_cached(self):
         for entry in (
             self.entry.replace("wifiTestTextCache.publish(4, credentialState",
@@ -65,23 +65,40 @@ class ProductNetworkTests(unittest.TestCase):
             image[176:208] = bytes([1])*32
             (folder/'firmware.bin').write_bytes(image)
             deploy = folder/'deploy.log'
-            deploy.write_text('Wrote 288 bytes\nHash of data verified.\n'
+            deploy.write_text('Wrote 288 bytes (100 compressed) at 0x00010000 in 0.1 seconds.\nHash of data verified.\n'
                 'TimeoutError: timed out synchronizing the firmware console\n')
             for filename in ('source-one-reset.log','source-post-deploy-probe.log'):
                 (folder/filename).write_bytes(b'')
             def record(filename, value):
                 (folder/filename).write_text(json.dumps(value, separators=(',',':'))+'\n')
-            record('receiver-post-deploy-probe.log', dict(schema='leshy.ui.v1',
+            record('receiver-post-deploy-probe.log', dict(schema='leshy.ui.v1', kind='state',
                 page='home', lease_mask=0, safety_latched=False))
-            record('source-boot.log', dict(schema='leshy.storage.product_boot_retry.v1',
-                cleanup_complete=True, blocked_write_attempts=0, completed_attempts=1))
+            retry = dict(schema='leshy.storage.product_boot_retry.v1', kind='restart',
+                         reason='transient_missing_media', cleanup_complete=True, owned_after=0,
+                         blocked_write_attempts=0, completed_attempts=1, next_attempt=2)
+            rom = '\nESP-ROM:esp32s3-20210327\nentry 0x403c88b8\n'
+            boot = folder/'source-boot.log'
+            original = json.dumps(retry) + rom
+            boot.write_text(original)
             result = retain_console_timeout(folder, deploy)
             self.assertFalse(result['application_runtime_verified'])
             self.assertFalse(result['two_board_acceptance'])
             self.assertEqual(result['observed_sd_retry_attempts'], [1])
+            self.assertNotIn('controlled_reset_attempts', result)
+            for wrong in (json.dumps(retry), original + '{"schema":"leshy.boot.v1","kind":"ready"}\n',
+                          json.dumps(dict(retry, reason='other')) + rom,
+                          json.dumps(dict(retry, owned_after=1)) + rom):
+                boot.write_text(wrong)
+                with self.assertRaises(ValueError): retain_console_timeout(folder, deploy)
+            boot.write_text(original)
             (folder/'source-one-reset.log').write_bytes(b'new evidence')
             with self.assertRaises(ValueError): retain_console_timeout(folder, deploy)
             (folder/'source-one-reset.log').write_bytes(b'')
+            valid = deploy.read_text()
+            for wrong in (valid.replace('0x00010000', '0x00000000'),
+                          valid.splitlines()[0] + '\n' + valid):
+                deploy.write_text(wrong)
+                with self.assertRaises(ValueError): retain_console_timeout(folder, deploy)
             deploy.write_text('write never completed')
             with self.assertRaises(ValueError): retain_console_timeout(folder, deploy)
 

@@ -43,14 +43,19 @@ class EvidenceTests(unittest.TestCase):
         r['states']['visible_source'].update(hidden=False,remaining_s=50)
         r['states']['user_stop']['stop_reason'] = 1
         r['states']['deadline']['stop_reason'] = 2
+        r['states']['menu_off']['capture_redaction'] = True
+        r['credential_pixels'] = dict(active_rows_masked=True, inactive_region_restored=True)
         for i,name in enumerate(('hidden','hidden_no_name','resolved','retained')):
             r['states'][name] = dict(identity_hash=bssid_hash(mac),active=True,passive=True,
                 active_probe_allowed=False,ssid_known=i>=2,channel=6,authentication='WPA2-PSK',
                 signal_samples=i+1,hidden_resolutions=int(i>=2),list_content_clears=0,
                 list_slot_clears=0,live_list_direct_fallbacks=0,live_list_row_allocation_failures=0)
         raw = bytes(153600); later = bytearray(raw); later[(241*240+3)*2] = 1
+        idle = bytearray(raw)
+        idle[(76*240+15)*2] = 1
         for name in SCREENS:
             frame = bytes(later) if name == 'source-running-later' else raw
+            if name in ('source-ready', 'source-deadline'): frame = idle
             (self.folder/'frames'/f'{name}.rgb565').write_bytes(frame)
             (self.folder/'frames'/f'{name}.png').write_bytes(b'fixture-png')
             r['screens'][name] = dict(rgb565_sha256=digest(frame),png_sha256=digest(b'fixture-png'),
@@ -60,20 +65,26 @@ class EvidenceTests(unittest.TestCase):
         r['countdown_pixels'] = countdown_diff(raw,later)
 
     def test_positive(self): self.assertEqual(check(self.run,self.folder), [])
-    def test_ephemeral_credential_pixels(self):
-        r = self.run
-        r['credential_display_requested'] = True
-        r['credential_pixels'] = dict(shown_region_changed=True, inactive_region_restored=True)
-        self.assertIn('ephemeral credential TFT region', check(r, self.folder))
-        for label in ('source-running','source-running-later'):
-            path=self.folder/'frames'/f'{label}.rgb565'
-            frame=bytearray(path.read_bytes()); frame[(76*240+15)*2]=1
-            path.write_bytes(frame);r['screens'][label]['rgb565_sha256']=digest(frame)
-        self.assertEqual(check(r,self.folder), [])
-        path=self.folder/'frames/source-deadline.rgb565'
-        frame=bytearray(path.read_bytes());frame[(76*240+15)*2]=1
-        path.write_bytes(frame);r['screens']['source-deadline']['rgb565_sha256']=digest(frame)
-        self.assertIn('ephemeral credential TFT region',check(r,self.folder))
+    def test_redaction_is_mandatory(self):
+        del self.run['credential_pixels']
+        self.assertIn('credential pixel report', check(self.run, self.folder))
+        del self.run['states']['menu_off']['capture_redaction']
+        self.assertIn('capture protection unavailable', check(self.run, self.folder))
+
+    def test_redaction_and_idle_restoration(self):
+        for label, offset in (('source-running', 74*480), ('source-running-later', 93*480-1),
+                              ('source-deadline', 74*480)):
+            with self.subTest(label=label):
+                path = self.folder/'frames'/f'{label}.rgb565'
+                original = path.read_bytes()
+                frame = bytearray(original)
+                frame[offset] = 1
+                path.write_bytes(frame)
+                self.run['screens'][label]['rgb565_sha256'] = digest(frame)
+                failures = check(self.run, self.folder)
+                self.assertTrue(any(f.startswith('credential capture:') for f in failures), failures)
+                path.write_bytes(original)
+                self.run['screens'][label]['rgb565_sha256'] = digest(original)
     def test_same_board(self):
         self.run['board_identities']['receiver'] = 'a'*64
         self.assertIn('two distinct physical identities',check(self.run,self.folder))
